@@ -1,0 +1,33 @@
+# Local credentials and Azure deployment state
+*.env
+.env.*
+!.env.example
+!.env.sample
+*.local.json
+.azure/
+.local/
+.caldova-connection.json
+*.pem
+*.key
+*.p12
+id_rsa
+id_ed25519
+
+# Dependencies, caches, and build output
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+node_modules/
+dist/
+coverage/
+.coverage
+htmlcov/
+*.egg-info/
+*.log
+.DS_Store
+Thumbs.db
+
+# Local presentation recordings
+*.[mM][pP]4

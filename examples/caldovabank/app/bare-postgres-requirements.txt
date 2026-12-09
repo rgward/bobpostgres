@@ -1,0 +1,3 @@
+-r ha-requirements.txt
+psycopg[binary]==3.2.12
+cryptography==50.0.2

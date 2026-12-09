@@ -1,0 +1,11 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "deployerObjectId": { "value": "6da7c2dd-8e2e-469f-a216-c384312e2a2d" },
+    "sshPublicKey": { "value": "REPLACE-WITH-YOUR-EXISTING-SSH-PUBLIC-KEY" },
+    "dataDiskGiB": { "value": 1024 },
+    "dataDiskIops": { "value": 10000 },
+    "dataDiskMBps": { "value": 600 }
+  }
+}

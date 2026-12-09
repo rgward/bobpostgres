@@ -1,0 +1,165 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.47.16.16243",
+      "templateHash": "16410423028271713057"
+    }
+  },
+  "parameters": {
+    "environment": {
+      "type": "string",
+      "defaultValue": "koreacentral",
+      "allowedValues": [
+        "koreacentral",
+        "australiaeast"
+      ]
+    }
+  },
+  "variables": {
+    "scopes": {
+      "koreacentral": {
+        "group": "caldovabank-krc-rg",
+        "vault": "cdb-krc2-bobward",
+        "code": "krc"
+      },
+      "australiaeast": {
+        "group": "caldovabank-aue-rg",
+        "vault": "cdb-aue-bobward",
+        "code": "aue"
+      }
+    },
+    "selected": "[variables('scopes')[parameters('environment')]]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Resources/resourceGroups",
+      "apiVersion": "2024-03-01",
+      "name": "[variables('selected').group]",
+      "location": "[parameters('environment')]",
+      "tags": {
+        "demo": "caldovabank",
+        "environment": "[parameters('environment')]",
+        "purpose": "horizon-allocation-proof"
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('caldova-{0}-credentials', variables('selected').code)]",
+      "resourceGroup": "[variables('selected').group]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "location": {
+            "value": "[parameters('environment')]"
+          },
+          "vaultName": {
+            "value": "[variables('selected').vault]"
+          },
+          "operatorObjectId": {
+            "value": "6da7c2dd-8e2e-469f-a216-c384312e2a2d"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.47.16.16243",
+              "templateHash": "3988371926679462175"
+            }
+          },
+          "parameters": {
+            "location": {
+              "type": "string",
+              "defaultValue": "japaneast",
+              "allowedValues": [
+                "japaneast",
+                "koreacentral",
+                "australiaeast"
+              ]
+            },
+            "vaultName": {
+              "type": "string",
+              "defaultValue": "cdb-jpe2-bobward",
+              "allowedValues": [
+                "cdb-jpe2-bobward",
+                "cdb-krc-bobward",
+                "cdb-krc2-bobward",
+                "cdb-aue-bobward"
+              ]
+            },
+            "operatorObjectId": {
+              "type": "string"
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.KeyVault/vaults",
+              "apiVersion": "2023-07-01",
+              "name": "[parameters('vaultName')]",
+              "location": "[parameters('location')]",
+              "tags": {
+                "demo": "caldovabank",
+                "environment": "[parameters('location')]"
+              },
+              "properties": {
+                "tenantId": "[tenant().tenantId]",
+                "sku": {
+                  "family": "A",
+                  "name": "standard"
+                },
+                "enableRbacAuthorization": true,
+                "enablePurgeProtection": true,
+                "enableSoftDelete": true,
+                "softDeleteRetentionInDays": 90,
+                "enabledForTemplateDeployment": true,
+                "accessPolicies": []
+              }
+            },
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.KeyVault/vaults', parameters('vaultName'))]",
+              "name": "[guid(resourceId('Microsoft.KeyVault/vaults', parameters('vaultName')), parameters('operatorObjectId'), 'secrets-officer')]",
+              "properties": {
+                "principalId": "[parameters('operatorObjectId')]",
+                "principalType": "User",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.KeyVault/vaults', parameters('vaultName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "vaultId": {
+              "type": "string",
+              "value": "[resourceId('Microsoft.KeyVault/vaults', parameters('vaultName'))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('selected').group)]"
+      ]
+    }
+  ],
+  "outputs": {
+    "resourceGroupId": {
+      "type": "string",
+      "value": "[subscriptionResourceId('Microsoft.Resources/resourceGroups', variables('selected').group)]"
+    },
+    "vaultId": {
+      "type": "string",
+      "value": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, variables('selected').group), 'Microsoft.Resources/deployments', format('caldova-{0}-credentials', variables('selected').code)), '2025-04-01').outputs.vaultId.value]"
+    }
+  }
+}

@@ -1,0 +1,355 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.47.16.16243",
+      "templateHash": "10524744865230290898"
+    }
+  },
+  "parameters": {
+    "sshPublicKey": {
+      "type": "string",
+      "metadata": {
+        "description": "Reuse the existing primary public SSH key. No public SSH access is created."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "centralus",
+      "allowedValues": [
+        "centralus",
+        "japaneast",
+        "koreacentral"
+      ]
+    },
+    "standbyZone": {
+      "type": "string",
+      "defaultValue": "2",
+      "allowedValues": [
+        "1",
+        "2",
+        "3"
+      ]
+    },
+    "quorumZone": {
+      "type": "string",
+      "defaultValue": "3",
+      "allowedValues": [
+        "1",
+        "2",
+        "3"
+      ]
+    }
+  },
+  "variables": {
+    "nodes": [
+      {
+        "name": "database-standby",
+        "zone": "[parameters('standbyZone')]",
+        "ip": "10.42.1.5",
+        "size": "[if(equals(parameters('location'), 'koreacentral'), 'Standard_E8s_v6', 'Standard_E8ds_v5')]"
+      },
+      {
+        "name": "quorum",
+        "zone": "[parameters('quorumZone')]",
+        "ip": "10.42.1.6",
+        "size": "Standard_D2s_v5"
+      }
+    ],
+    "dbAddresses": [
+      "10.42.1.4",
+      "10.42.1.5"
+    ],
+    "quorumAddresses": [
+      "10.42.1.4",
+      "10.42.1.5",
+      "10.42.1.6"
+    ],
+    "vnetId": "[resourceId('Microsoft.Network/virtualNetworks', 'caldova-vnet')]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Network/networkSecurityGroups/securityRules",
+      "apiVersion": "2024-05-01",
+      "name": "[format('{0}/{1}', 'caldova-db-nsg', 'ha-postgres')]",
+      "properties": {
+        "priority": 110,
+        "direction": "Inbound",
+        "access": "Allow",
+        "protocol": "Tcp",
+        "sourceAddressPrefixes": "[variables('dbAddresses')]",
+        "sourcePortRange": "*",
+        "destinationAddressPrefixes": "[variables('dbAddresses')]",
+        "destinationPortRange": "5432"
+      }
+    },
+    {
+      "type": "Microsoft.Network/networkSecurityGroups/securityRules",
+      "apiVersion": "2024-05-01",
+      "name": "[format('{0}/{1}', 'caldova-db-nsg', 'ha-quorum')]",
+      "properties": {
+        "priority": 120,
+        "direction": "Inbound",
+        "access": "Allow",
+        "protocol": "Tcp",
+        "sourceAddressPrefixes": "[variables('quorumAddresses')]",
+        "sourcePortRange": "*",
+        "destinationAddressPrefixes": "[variables('quorumAddresses')]",
+        "destinationPortRanges": [
+          "2379",
+          "2380"
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Network/networkSecurityGroups/securityRules",
+      "apiVersion": "2024-05-01",
+      "name": "[format('{0}/{1}', 'caldova-db-nsg', 'ha-patroni')]",
+      "properties": {
+        "priority": 130,
+        "direction": "Inbound",
+        "access": "Allow",
+        "protocol": "Tcp",
+        "sourceAddressPrefixes": "[variables('dbAddresses')]",
+        "sourcePortRange": "*",
+        "destinationAddressPrefixes": "[variables('dbAddresses')]",
+        "destinationPortRange": "8008"
+      }
+    },
+    {
+      "type": "Microsoft.Network/networkSecurityGroups/securityRules",
+      "apiVersion": "2024-05-01",
+      "name": "[format('{0}/{1}', 'caldova-db-nsg', 'ha-primary-probe')]",
+      "properties": {
+        "priority": 140,
+        "direction": "Inbound",
+        "access": "Allow",
+        "protocol": "Tcp",
+        "sourceAddressPrefix": "AzureLoadBalancer",
+        "sourcePortRange": "*",
+        "destinationAddressPrefixes": "[variables('dbAddresses')]",
+        "destinationPortRange": "8008"
+      }
+    },
+    {
+      "type": "Microsoft.Network/networkSecurityGroups/securityRules",
+      "apiVersion": "2024-05-01",
+      "name": "[format('{0}/{1}', 'caldova-db-nsg', 'ha-worker-postgres')]",
+      "properties": {
+        "priority": 150,
+        "direction": "Inbound",
+        "access": "Allow",
+        "protocol": "Tcp",
+        "sourceAddressPrefix": "10.42.2.4/32",
+        "sourcePortRange": "*",
+        "destinationAddressPrefixes": "[variables('dbAddresses')]",
+        "destinationPortRange": "5432"
+      }
+    },
+    {
+      "type": "Microsoft.Compute/disks",
+      "apiVersion": "2024-03-02",
+      "name": "caldova-pgdata-standby",
+      "location": "[parameters('location')]",
+      "zones": [
+        "[parameters('standbyZone')]"
+      ],
+      "sku": {
+        "name": "PremiumV2_LRS"
+      },
+      "properties": {
+        "creationData": {
+          "createOption": "Empty"
+        },
+        "diskSizeGB": 1024,
+        "diskIOPSReadWrite": 10000,
+        "diskMBpsReadWrite": 600
+      }
+    },
+    {
+      "copy": {
+        "name": "nics",
+        "count": "[length(variables('nodes'))]"
+      },
+      "type": "Microsoft.Network/networkInterfaces",
+      "apiVersion": "2024-05-01",
+      "name": "[format('caldova-{0}-nic', variables('nodes')[copyIndex()].name)]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "enableAcceleratedNetworking": true,
+        "ipConfigurations": [
+          {
+            "name": "private",
+            "properties": {
+              "privateIPAllocationMethod": "Static",
+              "privateIPAddress": "[variables('nodes')[copyIndex()].ip]",
+              "subnet": {
+                "id": "[format('{0}/subnets/database', variables('vnetId'))]"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "copy": {
+        "name": "vms",
+        "count": "[length(variables('nodes'))]"
+      },
+      "type": "Microsoft.Compute/virtualMachines",
+      "apiVersion": "2024-11-01",
+      "name": "[format('caldova-{0}', variables('nodes')[copyIndex()].name)]",
+      "location": "[parameters('location')]",
+      "zones": [
+        "[variables('nodes')[copyIndex()].zone]"
+      ],
+      "properties": {
+        "hardwareProfile": {
+          "vmSize": "[variables('nodes')[copyIndex()].size]"
+        },
+        "osProfile": {
+          "computerName": "[format('caldova-{0}', variables('nodes')[copyIndex()].name)]",
+          "adminUsername": "azureoperator",
+          "linuxConfiguration": {
+            "disablePasswordAuthentication": true,
+            "ssh": {
+              "publicKeys": [
+                {
+                  "path": "/home/azureoperator/.ssh/authorized_keys",
+                  "keyData": "[parameters('sshPublicKey')]"
+                }
+              ]
+            }
+          }
+        },
+        "storageProfile": {
+          "diskControllerType": "[if(and(equals(parameters('location'), 'koreacentral'), equals(copyIndex(), 0)), 'NVMe', 'SCSI')]",
+          "imageReference": {
+            "publisher": "Canonical",
+            "offer": "ubuntu-24_04-lts",
+            "sku": "server",
+            "version": "latest"
+          },
+          "osDisk": {
+            "createOption": "FromImage",
+            "managedDisk": {
+              "storageAccountType": "Premium_LRS"
+            }
+          },
+          "dataDisks": "[if(equals(copyIndex(), 0), createArray(createObject('lun', 0, 'name', 'caldova-pgdata-standby', 'createOption', 'Attach', 'managedDisk', createObject('id', resourceId('Microsoft.Compute/disks', 'caldova-pgdata-standby')), 'caching', 'None')), createArray())]"
+        },
+        "networkProfile": {
+          "networkInterfaces": [
+            {
+              "id": "[resourceId('Microsoft.Network/networkInterfaces', format('caldova-{0}-nic', variables('nodes')[copyIndex()].name))]"
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Compute/disks', 'caldova-pgdata-standby')]",
+        "[resourceId('Microsoft.Network/networkInterfaces', format('caldova-{0}-nic', variables('nodes')[copyIndex()].name))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Network/loadBalancers",
+      "apiVersion": "2024-05-01",
+      "name": "caldova-postgres-ha",
+      "location": "[parameters('location')]",
+      "sku": {
+        "name": "Standard"
+      },
+      "properties": {
+        "frontendIPConfigurations": [
+          {
+            "name": "primary",
+            "zones": [
+              "1",
+              "2",
+              "3"
+            ],
+            "properties": {
+              "privateIPAllocationMethod": "Static",
+              "privateIPAddress": "10.42.1.10",
+              "subnet": {
+                "id": "[format('{0}/subnets/database', variables('vnetId'))]"
+              }
+            }
+          }
+        ],
+        "backendAddressPools": [
+          {
+            "name": "databases",
+            "properties": {
+              "copy": [
+                {
+                  "name": "loadBalancerBackendAddresses",
+                  "count": "[length(variables('dbAddresses'))]",
+                  "input": {
+                    "name": "[format('database-{0}', copyIndex('loadBalancerBackendAddresses'))]",
+                    "properties": {
+                      "ipAddress": "[variables('dbAddresses')[copyIndex('loadBalancerBackendAddresses')]]",
+                      "virtualNetwork": {
+                        "id": "[variables('vnetId')]"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "probes": [
+          {
+            "name": "patroni-primary",
+            "properties": {
+              "protocol": "Http",
+              "port": 8008,
+              "requestPath": "/primary",
+              "intervalInSeconds": 5,
+              "numberOfProbes": 2
+            }
+          }
+        ],
+        "loadBalancingRules": [
+          {
+            "name": "postgres",
+            "properties": {
+              "protocol": "Tcp",
+              "frontendPort": 5432,
+              "backendPort": 5432,
+              "frontendIPConfiguration": {
+                "id": "[resourceId('Microsoft.Network/loadBalancers/frontendIPConfigurations', 'caldova-postgres-ha', 'primary')]"
+              },
+              "backendAddressPool": {
+                "id": "[resourceId('Microsoft.Network/loadBalancers/backendAddressPools', 'caldova-postgres-ha', 'databases')]"
+              },
+              "probe": {
+                "id": "[resourceId('Microsoft.Network/loadBalancers/probes', 'caldova-postgres-ha', 'patroni-primary')]"
+              },
+              "enableTcpReset": true,
+              "idleTimeoutInMinutes": 30,
+              "disableOutboundSnat": true
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "outputs": {
+    "standbyVm": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Compute/virtualMachines', format('caldova-{0}', variables('nodes')[0].name))]"
+    },
+    "quorumVm": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.Compute/virtualMachines', format('caldova-{0}', variables('nodes')[1].name))]"
+    },
+    "primaryFrontend": {
+      "type": "string",
+      "value": "10.42.1.10"
+    }
+  }
+}
