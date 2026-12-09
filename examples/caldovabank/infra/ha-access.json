@@ -1,0 +1,137 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.47.16.16243",
+      "templateHash": "15691458683151615411"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "defaultValue": "centralus",
+      "allowedValues": [
+        "centralus",
+        "japaneast",
+        "koreacentral"
+      ]
+    },
+    "vaultName": {
+      "type": "string",
+      "defaultValue": "cdb-dcsdempcnmyig"
+    },
+    "storageName": {
+      "type": "string",
+      "defaultValue": "cdbdcsdempcnmyig"
+    }
+  },
+  "variables": {
+    "nodes": [
+      "standby",
+      "quorum"
+    ],
+    "secretsRole": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '4633458b-17de-408a-b874-0445c86b69e6')]",
+    "readerRole": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'acdd72a7-3385-48ef-bd42-f606fba81ae7')]",
+    "blobReaderRole": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '2a2b9908-6ea1-4ae2-8e65-a410df84e7d1')]",
+    "blobWriterRole": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')]"
+  },
+  "resources": [
+    {
+      "copy": {
+        "name": "identities",
+        "count": "[length(variables('nodes'))]"
+      },
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "apiVersion": "2023-01-31",
+      "name": "[format('caldova-ha-{0}', variables('nodes')[copyIndex()])]",
+      "location": "[parameters('location')]"
+    },
+    {
+      "copy": {
+        "name": "secretAccess",
+        "count": "[length(variables('nodes'))]"
+      },
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[resourceId('Microsoft.KeyVault/vaults/secrets', parameters('vaultName'), format('ha-{0}', variables('nodes')[copyIndex()]))]",
+      "name": "[guid(resourceId('Microsoft.KeyVault/vaults/secrets', parameters('vaultName'), format('ha-{0}', variables('nodes')[copyIndex()])), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[copyIndex()])), variables('secretsRole'))]",
+      "properties": {
+        "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[copyIndex()])), '2023-01-31').principalId]",
+        "principalType": "ServicePrincipal",
+        "roleDefinitionId": "[variables('secretsRole')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[copyIndex()]))]",
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[copyIndex()]))]"
+      ]
+    },
+    {
+      "copy": {
+        "name": "packageReaders",
+        "count": "[length(variables('nodes'))]"
+      },
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[resourceId('Microsoft.Storage/storageAccounts/blobServices/containers', parameters('storageName'), 'default', 'packages')]",
+      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts/blobServices/containers', parameters('storageName'), 'default', 'packages'), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[copyIndex()])), variables('blobReaderRole'))]",
+      "properties": {
+        "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[copyIndex()])), '2023-01-31').principalId]",
+        "principalType": "ServicePrincipal",
+        "roleDefinitionId": "[variables('blobReaderRole')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[copyIndex()]))]",
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[copyIndex()]))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "scope": "[resourceId('Microsoft.Storage/storageAccounts/blobServices/containers', parameters('storageName'), 'default', 'control')]",
+      "name": "[guid(resourceId('Microsoft.Storage/storageAccounts/blobServices/containers', parameters('storageName'), 'default', 'control'), resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[0])), variables('blobWriterRole'))]",
+      "properties": {
+        "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[0])), '2023-01-31').principalId]",
+        "principalType": "ServicePrincipal",
+        "roleDefinitionId": "[variables('blobWriterRole')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[0]))]",
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[0]))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(resourceGroup().id, resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[0])), variables('readerRole'))]",
+      "properties": {
+        "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[0])), '2023-01-31').principalId]",
+        "principalType": "ServicePrincipal",
+        "roleDefinitionId": "[variables('readerRole')]"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[0]))]",
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[0]))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "standbyIdentityId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[0]))]"
+    },
+    "standbyClientId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[0])), '2023-01-31').clientId]"
+    },
+    "quorumIdentityId": {
+      "type": "string",
+      "value": "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[1]))]"
+    },
+    "quorumClientId": {
+      "type": "string",
+      "value": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', format('caldova-ha-{0}', variables('nodes')[1])), '2023-01-31').clientId]"
+    }
+  }
+}

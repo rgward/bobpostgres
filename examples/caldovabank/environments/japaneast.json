@@ -1,0 +1,22 @@
+{
+  "environment": "japaneast",
+  "subscriptionId": "0efc44aa-c965-420f-aac4-fff305dbcc97",
+  "tenantId": "72f988bf-86f1-41af-91ab-2d7cd011db47",
+  "operatorObjectId": "6da7c2dd-8e2e-469f-a216-c384312e2a2d",
+  "resourceGroup": "caldovabank-jpe-rg",
+  "location": "japaneast",
+  "clusterName": "caldova-bank-jpe",
+  "vaultName": "cdb-jpe2-bobward",
+  "storageName": "cdbjpebobward",
+  "appServiceSku": "P1v3",
+  "operatorIpCidr": "4.255.188.0/24",
+  "comparisonTopology": "multi-zone-ha",
+  "primaryZone": "3",
+  "standbyZone": "1",
+  "quorumZone": "2",
+  "scale": 16000,
+  "preserveExistingResourceGroups": [
+    "caldovabank-rg",
+    "caldovabank-probe-rg"
+  ]
+}

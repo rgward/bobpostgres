@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <script src="/static/theme.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Caldova Bank | Transaction Processing</title>
+  <link rel="stylesheet" href="/static/theme.css">
+  <script src="/static/dashboard.js" defer></script>
+</head>
+<body class="dashboard">
+<div class="shell">
+  <header class="top">
+    <div class="brand"><div class="mark" aria-hidden="true">C</div><div><div class="eyebrow">Caldova Bank</div><h1>Transaction Processing</h1><div class="muted">One workload. Two databases. Every commit counts.</div></div></div>
+    <div class="header-actions"><span class="badge">LIVE DATABASE TELEMETRY</span><span class="badge">{{ access_label }}</span></div>
+  </header>
+  <div class="notice" id="notice" role="status">Waiting for verified worker telemetry. No metrics available.</div>
+  <section class="toolbar" aria-label="Run controls">
+    <button class="primary" id="start" disabled>▶ Run comparison</button><button id="cancel" disabled>Cancel run</button>
+    <label class="muted" for="clients" title="One persistent database connection per session, not people logging in.">Concurrent sessions</label>
+    <select id="clients" disabled><option value="64" selected>64 on each database</option><option value="32">32 on each database</option>{% if max_clients >= 128 %}<option value="128">128 on each database</option>{% endif %}</select>
+    <label class="muted"><input type="checkbox" id="skip-warmup" checked disabled> Skip warm-up</label>
+    <span class="muted run-window" id="run-window" data-scale="{{ scale }}">64 native jobs · scale {{ scale }} · warm-up skipped · 300s measured</span>
+    <span class="spacer"></span><span id="phase" role="status">Connecting</span><span class="clock" id="countdown" aria-label="Time remaining">—</span>
+  </section>
+  <main class="layout">
+    <section>
+      <div class="card business-canvas">
+        <div class="intro"><div><div class="eyebrow">Generated banking workload</div><h2>Follow the transaction</h2><p>Two dedicated worker VMs run native pgbench directly against each database.</p></div><span class="status" id="flow-status">Standby</span></div>
+        <div class="lanes">
+          {% for key, title, worker in [('selfhost','Self-hosted PostgreSQL','A'),('horizon','Azure HorizonDB','B')] %}
+          <article class="lane {{ key }}" id="{{ key }}">
+            <div class="lane-head"><div class="lane-name"><span class="dot" aria-hidden="true"></span><h3>{{ title }}</h3></div><span class="config">Awaiting observed configuration</span></div>
+            <div class="flow" aria-label="Six steps in one atomic transaction">
+              {% for label, action, icon in [
+                ('Account','Update account balance','M3 7h16v13H3z M3 7V4h13v3 M14 11h7v5h-7z M17 13.5h1'),
+                ('Balance','Read account balance','M3 4h18v16H3z M3 8h18 M7 12h4 M7 16h7'),
+                ('Teller','Update teller total','M9 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M6 18v-2a6 6 0 0 1 12 0v2 M3 21h18'),
+                ('Branch','Update branch total','M3 8l9-5 9 5z M5 10v8 M10 10v8 M14 10v8 M19 10v8 M3 21h18 M3 18h18'),
+                ('Receipt','Insert transaction history','M6 3h12v18l-3-2-3 2-3-2-3 2z M9 7h6 M9 11h6 M9 15h4'),
+                ('Posted','Commit transaction','M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z M8 12l3 3 5-6')
+              ] %}
+              <div class="step" title="{{ action }}"><svg class="step-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icon }}"/></svg><span>{{ label }}</span></div>
+              {% endfor %}
+            </div>
+            <div class="lane-foot"><span>Worker {{ worker }} · persistent SQL connections</span><strong class="worker-state">No telemetry</strong></div>
+            <progress class="run-progress" max="100" value="0" aria-label="{{ title }} measured time progress"></progress>
+            <div class="lane-foot telemetry"><span class="activity">Awaiting run</span><span class="verified">Not verified</span></div>
+          </article>
+          {% endfor %}
+        </div>
+        <div class="result" id="result" role="status" hidden></div>
+      </div>
+    </section>
+    <aside class="card metrics metrics-sidebar" aria-label="Side-by-side performance metrics">
+      <h2>Side-by-side throughput</h2>
+      <div class="metric-head"><div class="columns colheads"><span>SELF-HOSTED POSTGRESQL<strong class="deployment-cores" data-cores="selfhost">Cores not observed</strong></span><span>AZURE HORIZONDB<strong class="deployment-cores" data-cores="horizon">Cores not observed</strong></span></div><span class="improvement-heading">HorizonDB gain</span></div>
+      {% for label, key, hero in [('Committed transactions / sec','tps',true),('Total committed transactions (final)','total',false),('Average database transaction latency','latency',false),('Failed transactions','errors',false)] %}
+      <div class="metric {% if hero %}hero{% endif %}"><div class="metric-label">{{ label }}</div><div class="columns numbers"><span data-target="selfhost" data-metric="{{ key }}">—</span><span data-target="horizon" data-metric="{{ key }}">—</span></div><small class="improvement" data-improvement="{{ key }}" hidden></small></div>
+      {% endfor %}
+      <div class="chart-head"><span>COMMITTED TPS · SHARED SCALE</span><span id="chart-status">No measured samples</span></div>
+      <svg id="chart" viewBox="0 0 380 145" preserveAspectRatio="none" role="img" aria-label="Committed TPS on a shared zero-based scale with actual worker timestamps"><text x="42" y="65">Waiting for measured samples</text></svg>
+      <div class="legend"><span><i></i>PostgreSQL</span><span><i></i>HorizonDB</span></div>
+    </aside>
+  </main>
+  <footer><span>Stock pgbench TPC-B (sort of), scale {{ scale }}. PG/pgbench 17.11. {{ topology_label }}</span><span>{{ demo_warning }}</span><span>Cancel stops the benchmark, not Azure billing.</span></footer>
+</div>
+</body>
+</html>

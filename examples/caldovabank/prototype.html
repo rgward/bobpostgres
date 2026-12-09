@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caldova Bank | Interactive prototype</title>
+<script>
+(() => {
+  const param = new URLSearchParams(window.location.search).get("scoutTheme");
+  const theme = param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.setAttribute("data-theme", theme);
+})();
+</script>
+<style>
+:root {
+ color-scheme:light;--cp-bg:#f7f4ef;--cp-bg-elevated:#fcfbf8;--cp-surface:#ffffff;--cp-surface-soft:#f5f5f5;--cp-border:#dedede;--cp-border-strong:#919191;--cp-text:#242424;--cp-text-muted:#5c5c5c;--cp-text-soft:#6f6f6f;--cp-accent:#b11f4b;--cp-accent-hover:#9a1a41;--cp-accent-soft:rgba(177,31,75,.08);--cp-accent-fg:#ffffff;--cp-success:#16a34a;--cp-danger:#dc2626;--cp-warning:#f59e0b;--cp-link:#0078d4;--cp-shadow:0 18px 48px rgba(0,0,0,.12);--cp-overlay:rgba(255,255,255,.8);--cp-panel:rgba(255,255,255,.86);--cp-panel-strong:rgba(255,255,255,.96);--cp-sheen:rgba(255,255,255,.55);--cp-highlight:rgba(177,31,75,.12);
+}
+html[data-theme="dark"] {
+ color-scheme:dark;--cp-bg:#3d3b3a;--cp-bg-elevated:#343231;--cp-surface:#292929;--cp-surface-soft:#2e2e2e;--cp-border:#474747;--cp-border-strong:#5f5f5f;--cp-text:#dedede;--cp-text-muted:#919191;--cp-text-soft:#b0b0b0;--cp-accent:#fd8ea1;--cp-accent-hover:#fb7b91;--cp-accent-soft:rgba(253,142,161,.14);--cp-accent-fg:#1a1a1a;--cp-success:#4ade80;--cp-danger:#f87171;--cp-warning:#fbbf24;--cp-link:#4da6ff;--cp-shadow:0 18px 48px rgba(0,0,0,.32);--cp-overlay:rgba(41,41,41,.88);--cp-panel:rgba(41,41,41,.72);--cp-panel-strong:rgba(41,41,41,.96);--cp-sheen:rgba(255,255,255,.04);--cp-highlight:rgba(253,142,161,.12);
+}
+/* Product branding overrides the base theme for this HorizonDB-themed demo. */
+:root,html[data-theme="dark"] {
+ color-scheme:dark;--cp-bg:#081725;--cp-bg-elevated:#0b1f31;--cp-surface:#10283d;--cp-surface-soft:#15334b;--cp-border:#25465e;--cp-border-strong:#54758c;--cp-text:#edf6ff;--cp-text-muted:#9bb3c7;--cp-text-soft:#c0d1df;--cp-accent:#39cff0;--cp-accent-hover:#7de5ff;--cp-accent-soft:#123e55;--cp-accent-fg:#062033;--cp-link:#62b6ff;--cp-highlight:#18415b;
+ --cp-postgres:#b8cbde;--cp-blue:#168be0;--cp-metrics:#174a78;--cp-metrics-text:#f1f7ff;--cp-metrics-muted:#c5def5;--cp-metrics-border:#487cac;--cp-metrics-pg:#a9d7ff;--cp-metrics-hz:#70f0a6;
+}
+*{box-sizing:border-box}body{margin:0;background:var(--cp-bg);color:var(--cp-text);font:15px "Segoe UI",Aptos,Calibri,-apple-system,BlinkMacSystemFont,sans-serif}
+button,select{font:inherit}button{cursor:pointer;border:1px solid var(--cp-border);border-radius:10px;background:var(--cp-surface-soft);color:var(--cp-text);padding:11px 18px;font-weight:600}button:hover{border-color:var(--cp-accent)}button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--cp-accent);outline-offset:4px}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:var(--cp-accent);color:var(--cp-accent-fg);border-color:var(--cp-accent)}
+.shell{max-width:1600px;margin:auto;padding:28px 36px}.top{display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{display:flex;align-items:center;gap:14px}.mark{width:46px;height:46px;background:var(--cp-accent-soft);border:1px solid var(--cp-accent);border-radius:12px;display:grid;place-items:center;color:var(--cp-accent);font-size:25px;font-weight:800}.eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--cp-accent);font-weight:700}h1{font-size:28px;letter-spacing:-1px;margin:2px 0}h2{font-size:20px;margin:0}h3{font-size:16px;margin:0}.muted{color:var(--cp-text-muted)}.badge{font-size:11px;border:1px solid var(--cp-border);border-radius:30px;padding:7px 12px;letter-spacing:1px;white-space:nowrap}.notice{margin:22px 0 18px;padding:12px 16px;border:1px solid var(--cp-border);border-radius:10px;background:var(--cp-bg-elevated);color:var(--cp-text-soft);font-size:13px}.notice strong{color:var(--cp-accent)}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:24px}select{background:var(--cp-bg-elevated);color:var(--cp-text);border:1px solid var(--cp-border);padding:11px;border-radius:10px}.spacer{flex:1}.clock{font:26px Consolas,"Courier New",monospace;margin-left:12px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:22px;align-items:start}.card{background:var(--cp-surface);border:1px solid var(--cp-border);border-radius:16px;padding:24px}.intro{display:flex;justify-content:space-between;align-items:start;gap:16px;margin-bottom:22px}.intro p{margin:7px 0 0;color:var(--cp-text-muted);font-size:13px}.status{color:var(--cp-accent);font-size:12px;white-space:nowrap}.lanes{display:grid;gap:18px}.lane{border:1px solid var(--cp-border);background:var(--cp-bg-elevated);border-radius:12px;padding:20px}.lane-head{display:flex;justify-content:space-between;gap:10px;align-items:center}.lane-name{display:flex;align-items:center;gap:10px}.dot{width:9px;height:9px;border-radius:50%;background:var(--cp-postgres)}.horizon .dot{background:var(--cp-accent)}.config{font-size:12px;color:var(--cp-text-muted)}.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:25px 0 20px}.step{position:relative;border:1px solid var(--cp-border);border-radius:10px;padding:12px 4px;text-align:center;color:var(--cp-text-muted);transition:background .18s,border-color .18s}.step b{display:block;font:18px Consolas,monospace;margin-bottom:8px;color:var(--cp-text-soft)}.step span{font-size:11px}.step.active{background:var(--cp-accent-soft);border-color:var(--cp-accent);color:var(--cp-text)}.step.active b{color:var(--cp-accent)}.lane-foot{display:flex;justify-content:space-between;font-size:12px;color:var(--cp-text-muted);gap:8px}.lane-foot strong{color:var(--cp-text);font-weight:600}.track{height:3px;background:var(--cp-border);margin-top:14px;border-radius:4px;overflow:hidden}.track i{display:block;width:0;height:100%;background:var(--cp-postgres);transition:width .4s}.horizon .track i{background:var(--cp-accent)}.explain{margin:20px 0 0;font-size:12px;color:var(--cp-text-muted);line-height:1.6}.architecture{display:flex;justify-content:center;align-items:center;gap:12px;padding:18px 8px;color:var(--cp-text-muted);font-size:12px;flex-wrap:wrap}.architecture b{color:var(--cp-text-soft);font-weight:500}.metrics h2{font-size:18px}.metrics .eyebrow{margin-bottom:7px}.columns{display:grid;grid-template-columns:1fr 1fr;gap:16px}.colheads{margin:23px 0 0;font-size:11px;line-height:1.5;color:var(--cp-text-muted)}.colheads span:last-child{color:var(--cp-accent)}.metric{padding:17px 0;border-bottom:1px solid var(--cp-border)}.metric label{display:block;font-size:12px;color:var(--cp-text-muted);margin-bottom:8px}.numbers{font:23px Consolas,"Courier New",monospace;font-variant-numeric:tabular-nums}.numbers span:last-child{color:var(--cp-accent)}.hero .numbers{font-size:38px;letter-spacing:-2px}.hero label{color:var(--cp-text);font-size:13px}.metric small{color:var(--cp-text-muted);font:12px "Segoe UI",sans-serif}.chart-head{display:flex;justify-content:space-between;margin:21px 0 8px;font-size:11px;color:var(--cp-text-muted)}svg{display:block;width:100%;height:110px}.gridline{stroke:var(--cp-border);stroke-width:1}.series-pg{stroke:var(--cp-postgres);fill:none;stroke-width:2}.series-hz{stroke:var(--cp-accent);fill:none;stroke-width:2;stroke-dasharray:5 3}.legend{display:flex;gap:18px;font-size:11px;color:var(--cp-text-muted);margin-top:7px}.legend i{display:inline-block;width:15px;border-top:2px solid var(--cp-postgres);margin-right:5px;vertical-align:middle}.legend span:last-child i{border-color:var(--cp-accent);border-top-style:dashed}details{margin-top:18px;font-size:12px;color:var(--cp-text-muted);line-height:1.7}summary{cursor:pointer;color:var(--cp-text-soft)}details p{margin:10px 0}footer{display:flex;justify-content:space-between;gap:20px;margin-top:20px;font-size:11px;color:var(--cp-text-muted)}.result{display:none;margin-top:18px;border:1px solid var(--cp-accent);border-radius:10px;padding:14px;font-size:13px;background:var(--cp-accent-soft)}.result.visible{display:block}
+.shell{max-width:1500px;padding:16px 24px}body{font-size:13px}.mark{width:38px;height:38px;font-size:22px}.brand{gap:10px}h1{font-size:24px}.eyebrow{font-size:10px;letter-spacing:1.6px}.notice{margin:12px 0;padding:8px 12px;font-size:11px}.toolbar{margin-bottom:14px;gap:8px}button,select{padding:8px 13px;font-size:12px}.clock{font-size:24px}.layout{grid-template-columns:minmax(0,1fr) 350px;gap:16px}.card{padding:16px}.intro{margin-bottom:14px}h2{font-size:18px}.intro p{margin-top:4px;font-size:12px}.lanes{gap:12px}.lane{padding:14px}h3{font-size:15px}.flow{margin:16px 0 12px;gap:8px}.step{padding:10px 3px}.step b{font-size:16px;margin-bottom:5px}.step span{font-size:10px}.lane-foot{font-size:11px}.track{margin-top:10px}.explain{margin-top:12px;font-size:11px;line-height:1.5}.architecture{padding:12px 4px;font-size:11px;gap:8px}.metrics h2{font-size:17px}.metrics .eyebrow{margin-bottom:4px}.colheads{margin-top:14px;font-size:10px}.metric{padding:10px 0}.metric label{font-size:11px;margin-bottom:5px}.numbers{font-size:20px}.hero .numbers{font-size:32px}.hero label{font-size:12px}.chart-head{margin:13px 0 5px;font-size:10px}svg{height:75px}.legend{margin-top:4px;font-size:10px}details{margin-top:10px;font-size:11px;line-height:1.5}.card>details:first-child{margin-top:0}footer{margin-top:12px;font-size:10px}.result{margin-top:12px;padding:10px;font-size:11px}
+@media(min-width:1400px){.layout{grid-template-columns:minmax(0,1fr) 380px}.flow{gap:12px}}
+@media(max-width:1100px){.shell{padding:16px}.layout{grid-template-columns:minmax(0,1fr) 310px}.card{padding:14px}.flow{gap:4px}.step span{font-size:10px}.hero .numbers{font-size:30px}}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.top{align-items:start}.badge{font-size:9px}.flow{gap:6px}.step span{font-size:11px}.metrics .columns{gap:24px}.clock{font-size:22px}footer{flex-direction:column;gap:8px}}
+.shell{max-width:none;padding:20px 28px}.layout{grid-template-columns:minmax(0,1fr) 390px;gap:20px}.lane{padding:20px}.flow{margin:22px 0 18px;gap:10px}.step{padding:16px 4px}.step b{font-size:20px;margin-bottom:8px}.step span{font-size:12px}.card{padding:20px}.intro{margin-bottom:18px}.lanes{gap:18px}.metrics{background:var(--cp-metrics);border-color:var(--cp-border-strong)}.metric{padding:13px 0}.metric label{font-size:12px}.numbers{font-size:23px}.hero .numbers{font-size:38px}.metrics svg{height:90px}
+.metrics{color:var(--cp-metrics-text);border-color:var(--cp-metrics-border)}.metrics .eyebrow,.metrics .metric label,.metrics .hero label,.metrics .chart-head,.metrics .legend,.metrics .colheads{color:var(--cp-metrics-muted)}.metrics .metric{border-color:var(--cp-metrics-border)}.metrics .numbers span:first-child,.metrics .colheads span:first-child{color:var(--cp-metrics-pg)}.metrics .numbers span:last-child,.metrics .colheads span:last-child{color:var(--cp-metrics-hz)}.metrics .gridline{stroke:var(--cp-metrics-border)}.metrics .series-pg{stroke:var(--cp-metrics-pg)}.metrics .series-hz{stroke:var(--cp-metrics-hz);stroke-width:3;stroke-dasharray:none}.metrics .legend i{border-color:var(--cp-metrics-pg)}.metrics .legend span:last-child i{border-color:var(--cp-metrics-hz);border-top-style:solid}.mock-ratio{margin-top:14px;padding:10px;border:1px solid var(--cp-metrics-border);border-radius:10px;color:var(--cp-metrics-hz);font-weight:700;font-size:14px}.mock-ratio small{display:block;color:var(--cp-metrics-muted);font-size:10px;font-weight:400;margin-top:3px}
+@media(min-width:1400px){.layout{grid-template-columns:minmax(0,1fr) 420px}.lane{padding:24px}.step{padding:20px 4px}.flow{margin:26px 0 20px}}
+@media(min-width:851px) and (max-height:740px){.shell{padding:14px 20px}.lane{padding:14px}.flow{margin:14px 0 12px}.step{padding:10px 3px}.step b{font-size:17px}.step span{font-size:10px}.card{padding:16px}.lanes{gap:12px}.metric{padding:9px 0}.metrics svg{height:65px}.hero .numbers{font-size:32px}}
+@media(min-width:851px) and (min-height:741px) and (max-height:940px){.shell{zoom:.94}}
+@media(min-width:851px) and (max-height:740px){.shell{zoom:.89}}
+@media(min-width:851px) and (max-height:620px){.shell{zoom:.78}}
+.metrics .metric{padding:9px 0}.metrics svg{height:110px}.metrics svg text{fill:var(--cp-metrics-muted);font:9px Consolas,monospace}.metrics .numbers{white-space:nowrap}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.shell{padding:16px}.flow{gap:4px}.step span{font-size:10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.layout{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.layout>section{min-width:0}.lane{padding:12px}.lane-head,.lane-foot{flex-wrap:wrap}.intro{flex-wrap:wrap;gap:10px}.flow{gap:4px;margin:14px 0 12px}.step{padding:9px 2px}.step b{font-size:16px;margin-bottom:4px}.step span{font-size:10px}.metrics .numbers{font-size:24px}.metrics .hero .numbers{font-size:44px}.metrics svg{height:clamp(220px,34vh,400px)}.metrics .colheads{margin-top:8px}.metrics .metric{padding:4px 0}.metrics .metric label{margin-bottom:2px}.metrics .chart-head{margin-top:12px}.notice{margin:12px 0;padding:8px 12px}.toolbar{margin-bottom:14px}.improvement{float:right;color:var(--cp-metrics-hz);font-size:11px;font-weight:700}
+@media(min-width:851px) and (max-height:800px){.shell{zoom:.90}}
+@media(min-width:851px) and (max-height:620px){.shell{zoom:.72}}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.hero .numbers{font-size:40px}}
+.step .step-icon{width:26px;height:26px;margin:0 auto 6px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.start-pass .step{animation:transaction-pulse 24s infinite}.start-pass .step:nth-child(2){animation-delay:3s}.start-pass .step:nth-child(3){animation-delay:6s}.start-pass .step:nth-child(4){animation-delay:9s}.start-pass .step:nth-child(5){animation-delay:12s}.start-pass .step:nth-child(6){animation-delay:15s}
+@keyframes transaction-pulse{0%,12.5%,100%{background:var(--cp-bg-elevated);border-color:var(--cp-border);color:var(--cp-text-muted)}6.25%{background:var(--cp-accent-soft);border-color:var(--cp-accent);color:var(--cp-accent)}}
+@media(prefers-reduced-motion:reduce){.start-pass .step{animation:none}}
+.metrics .metric{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr);gap:12px;align-items:center}.metrics .metric label{margin:0}.metrics .colheads{margin-left:36%;padding-left:8px}.metrics .deployment-cores{display:block;font-size:16px;line-height:1.3}.metrics .improvement{float:none;display:block;margin-top:2px}.metrics .improvement[hidden]{display:none}
+@media(max-width:850px){.metrics .metric{display:block;padding:6px 0}.metrics .colheads{margin-left:0;padding-left:0}.metrics .improvement{float:right;display:inline;margin-top:0}.metrics svg{height:240px}}
+</style>
+</head>
+<body>
+<div class="shell">
+ <header class="top"><div class="brand"><div class="mark" aria-hidden="true">C</div><div><div class="eyebrow">Caldova Bank</div><h1>Transaction Processing</h1><div class="muted">One workload. Two databases. Every commit counts.</div></div></div><span class="badge">INTERACTIVE DESIGN PROTOTYPE</span></header>
+ <div class="notice"><strong>Interactive mockup.</strong> All values are synthetic. No Azure or database connections. This is not a measured result or a performance prediction.</div>
+ <div class="toolbar">
+  <button class="primary" id="run">▶ Run preview</button><button id="stop" disabled>Stop</button><button id="reset">Reset</button>
+  <label class="muted" for="clients" title="Each concurrent transaction session uses one persistent database connection. These are generated sessions, not people logging in.">Concurrent sessions</label><select id="clients" title="Same session count on each database. This prototype control is illustrative; it does not generate a real workload."><option>64 on each database</option><option>32 on each database</option><option>128 on each database</option></select>
+  <span class="spacer"></span><span class="muted" id="state" role="status">Ready to preview</span><span class="clock" id="clock">00:30</span>
+ </div>
+ <main class="layout">
+  <section>
+   <div class="card">
+    <div class="intro"><div><div class="eyebrow">Generated banking workload</div><h2>Follow the transaction</h2><p>Application workers post banking activity directly to each database.</p></div><span class="status" id="flow-status">● Standby</span></div>
+    <div class="lanes">
+     <article class="lane" id="pg-lane"><div class="lane-head"><div class="lane-name"><span class="dot"></span><h3>Self-hosted PostgreSQL</h3></div><span class="config">8 vCPUs · 64 GiB</span></div><div class="flow"></div><div class="lane-foot"><span>Worker A · dedicated connections</span><strong id="pg-activity">Awaiting run</strong></div><div class="track"><i></i></div></article>
+     <article class="lane horizon" id="hz-lane"><div class="lane-head"><div class="lane-name"><span class="dot"></span><h3>Azure HorizonDB</h3></div><span class="config">8 vCores · 64 GiB</span></div><div class="flow"></div><div class="lane-foot"><span>Worker B · dedicated connections</span><strong id="hz-activity">Awaiting run</strong></div><div class="track"><i></i></div></article>
+    </div>
+    <div class="result" id="result" role="status"></div>
+   </div>
+  </section>
+  <aside class="card metrics" aria-label="Side-by-side performance metrics">
+   <h2>Side-by-side throughput</h2>
+   <div class="columns colheads"><span>SELF-HOSTED POSTGRESQL<strong class="deployment-cores">8 vCPUs</strong></span><span>AZURE HORIZONDB<strong class="deployment-cores">8 vCores</strong></span></div>
+   <div class="metric hero"><label>Committed transactions / sec <span class="improvement">+200%</span></label><div class="columns numbers"><span id="pg-tps">—</span><span id="hz-tps">—</span></div></div>
+   <div class="metric"><label>Total committed transactions <span class="improvement">+200%</span></label><div class="columns numbers"><span id="pg-total">—</span><span id="hz-total">—</span></div></div>
+   <div class="metric"><label>p95 database transaction latency <span class="improvement">66.8% lower</span></label><div class="columns numbers"><span id="pg-latency">—</span><span id="hz-latency">—</span></div></div>
+   <div class="metric"><label>Failed / rolled-back transactions</label><div class="columns numbers"><span id="pg-errors">—</span><span id="hz-errors">—</span></div></div>
+   <div class="chart-head"><span>TPS OVER TIME · ILLUSTRATIVE</span><span>30 sec</span></div>
+   <svg viewBox="0 0 340 110" preserveAspectRatio="none" role="img" aria-label="Illustrative TPS on a shared scale: PostgreSQL in blue and HorizonDB in green. Synthetic data, not benchmark results."><path class="gridline" d="M34 24.17H338 M34 59.58H338 M34 95H338"/><text x="0" y="27">3,000</text><text x="0" y="63">1,500</text><text x="22" y="98">0</text><polyline id="pg-chart" class="series-pg" points=""/><polyline id="hz-chart" class="series-hz" points=""/></svg>
+   <div class="legend"><span><i></i>PostgreSQL</span><span><i></i>HorizonDB</span></div>
+  </aside>
+ </main>
+ <footer><span>A pgbench-inspired banking transaction pattern. Not a pgbench result or a production banking simulation.</span><span>Caldova Bank · Design preview</span></footer>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const labels = [
+ ["Account","Update account balance","M3 7h16v13H3z M3 7V4h13v3 M14 11h7v5h-7z M17 13.5h1"],
+ ["Balance","Read account balance","M3 4h18v16H3z M3 8h18 M7 12h4 M7 16h7"],
+ ["Teller","Update teller total","M9 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M6 18v-2a6 6 0 0 1 12 0v2 M3 21h18"],
+ ["Branch","Update branch total","M3 8l9-5 9 5z M5 10v8 M10 10v8 M14 10v8 M19 10v8 M3 21h18 M3 18h18"],
+ ["Receipt","Insert transaction history","M6 3h12v18l-3-2-3 2-3-2-3 2z M9 7h6 M9 11h6 M9 15h4"],
+ ["Posted","Commit transaction","M12 3l8 3v6c0 5-8 9-8 9s-8-4-8-9V6z M8 12l3 3 5-6"]
+];
+document.querySelectorAll(".flow").forEach(flow => {
+  labels.forEach(([label,action,path]) => {
+    const step = document.createElement("div"); step.className = "step";
+    step.title=action;
+    const title = document.createElementNS("http://www.w3.org/2000/svg","svg");
+    title.setAttribute("class","step-icon");title.setAttribute("viewBox","0 0 24 24");title.setAttribute("aria-hidden","true");
+    const shape=document.createElementNS("http://www.w3.org/2000/svg","path");shape.setAttribute("d",path);title.append(shape);
+    const caption = document.createElement("span"); caption.textContent = label;
+    step.append(title,caption); flow.append(step);
+  });
+});
+let timer = null, elapsed = 0, total = 0, step = 0, points = [], horizonPoints = [];
+const format = value => Math.round(value).toLocaleString("en-US");
+function showMetrics(tps, commits) {
+ for(const [id,value] of [["pg-tps",tps],["pg-total",commits]])$(id).closest(".metric").querySelector(".improvement").hidden=value<=0;
+ for (const [prefix,multiplier] of [["pg",1],["hz",3]]) {
+  $(prefix+"-tps").textContent=format(tps*multiplier);
+  $(prefix+"-total").textContent=format(commits*multiplier);
+  $(prefix+"-latency").textContent=prefix==="pg" ? "18.4 ms" : "6.1 ms";
+  $(prefix+"-errors").textContent="0";
+  $(prefix+"-activity").textContent=format(commits*multiplier)+" illustrative commits";
+ }
+}
+function mockSnapshot() {
+ points=Array.from({length:30},(_,i)=>Math.round(Math.min(i/6,1)*(1000+80*Math.sin((i+1)*.65))));
+ horizonPoints=points.map(tps=>tps*3);
+ drawChart();
+ showMetrics(1000,30000);
+}
+function drawChart() {
+ for(const [id,values] of [["pg-chart",points],["hz-chart",horizonPoints]]) {
+  $(id).setAttribute("points",values.map((tps,i)=>`${34+i*304/30},${95-tps/3600*85}`).join(" "));
+ }
+}
+function controls(running) {$("run").disabled=running; $("stop").disabled=!running; $("clients").disabled=running;}
+function stop(finished=false) {
+ clearInterval(timer); timer=null; controls(false);
+ $("state").textContent=finished ? "Preview complete" : "Preview stopped";
+ $("flow-status").textContent="● Paused";
+ document.querySelectorAll(".step").forEach(node=>node.classList.remove("active"));
+ document.querySelectorAll(".flow").forEach(flow=>flow.classList.remove("start-pass"));
+ $("result").classList.remove("visible");
+}
+function tick() {
+ elapsed++; step++;
+ if (step%2===0) {
+  const second=elapsed/2;
+  const tps=Math.round(Math.min(second/6,1)*(1000+80*Math.sin(second*.65)));
+  total+=tps;
+  points.push(tps);
+  horizonPoints.push(tps*3);
+  showMetrics(tps,total);
+  drawChart();
+ }
+ document.querySelectorAll(".track i").forEach(node=>node.style.width=(elapsed/60*100)+"%");
+ $("clock").textContent="00:"+String(Math.max(0,30-Math.floor(elapsed/2))).padStart(2,"0");
+ if(elapsed>=60)stop(true);
+}
+function reset() {
+ clearInterval(timer);timer=null;elapsed=0;total=0;step=0;points=[];horizonPoints=[];controls(false);
+ $("clock").textContent="00:30";$("state").textContent="Ready to preview";$("flow-status").textContent="● Standby";$("result").classList.remove("visible");
+ for(const prefix of ["pg","hz"]){for(const field of ["tps","total","latency","errors"])$(prefix+"-"+field).textContent="—";$(prefix+"-activity").textContent="Awaiting run";$(prefix+"-chart").setAttribute("points","");}
+ document.querySelectorAll(".step").forEach(node=>node.classList.remove("active"));document.querySelectorAll(".track i").forEach(node=>node.style.width="0");mockSnapshot();
+ document.querySelectorAll(".flow").forEach(flow=>flow.classList.remove("start-pass"));
+}
+$("run").addEventListener("click",()=>{reset();points=[0];horizonPoints=[0];drawChart();showMetrics(0,0);controls(true);document.querySelectorAll(".flow").forEach(flow=>flow.classList.add("start-pass"));$("state").textContent="Illustrative preview running";$("flow-status").textContent="● Preview active";timer=setInterval(tick,500);});
+$("stop").addEventListener("click",()=>stop());$("reset").addEventListener("click",reset);
+mockSnapshot();
+</script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Caldova Bank | HorizonDB vs PostgreSQL replay</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#101d30;--muted:#a8b8ce;--line:#26384f;--h:#48dcdf;--p:#ffbc74;--text:#f2f6fc}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0,#17314d 0,transparent 58%),var(--bg);color:var(--text);font:15px/1.5 "Segoe UI",Arial,sans-serif}
+main{max-width:1380px;margin:auto;padding:30px 32px 24px}.eyebrow{font-size:12px;letter-spacing:2px;color:var(--h);font-weight:700;text-transform:uppercase}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:22px}h1{font-size:clamp(25px,3vw,37px);letter-spacing:-1px;line-height:1.15;margin:7px 0 10px}
+p{margin:0}.subtitle,.note{color:var(--muted)}.badge{white-space:nowrap;border:1px solid #396159;background:#123333;color:#b1f3ce;border-radius:20px;padding:7px 13px;font-size:12px}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:18px}.card,.plot,.controls{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.card{padding:16px 21px;border-top:3px solid var(--h)}.card.pg{border-top-color:var(--p)}.card h2{margin:0 0 10px;font-size:15px}.card h2 span{color:var(--muted);font-size:11px;font-weight:400;margin-left:10px}
+.numbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:38px}.number{font-size:29px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.7px}.unit{font-size:13px;font-weight:400;color:var(--muted);letter-spacing:0}.metric-label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:16px}.plot{padding:17px 17px 10px;overflow:hidden}.plot-title{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.plot-title h2{font-size:17px;margin:0}.direction{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.values{display:flex;gap:20px;flex-wrap:wrap;font-size:13px;margin:9px 0 0;font-variant-numeric:tabular-nums}.h{color:var(--h)}.p{color:var(--p)}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:5px}
+svg{display:block;width:100%;height:280px}.chart-note{font-size:11px;color:var(--muted);margin:0 5px 0 44px}
+.controls{padding:16px 20px;margin-top:16px}.playback{display:flex;gap:11px;align-items:center;flex-wrap:wrap}button,select{font:inherit;color:var(--text);border:1px solid #476079;border-radius:8px;background:#1a2c43;padding:8px 14px;cursor:pointer}
+button.primary{background:#48dcdf;color:#07212a;border-color:#48dcdf;font-weight:700;min-width:92px}button:hover,select:hover{filter:brightness(1.13)}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid white;outline-offset:4px}
+.time{font-size:18px;font-variant-numeric:tabular-nums;min-width:121px}label.speed{font-size:12px;color:var(--muted);margin-left:auto}select{font-size:12px;padding:8px}.loop{font-size:12px;color:var(--muted);display:flex;gap:5px;align-items:center}
+.scrub{display:flex;align-items:center;gap:14px;margin-top:14px}.scrub label{font-size:12px;color:var(--muted);white-space:nowrap}input[type=range]{width:100%;accent-color:var(--h);cursor:pointer}#status{font-size:12px;color:var(--muted);margin-top:7px;min-height:18px}
+.footer{margin-top:16px;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:start}.takeaway{font-size:14px;font-weight:600;white-space:nowrap}.takeaway strong{color:var(--h);font-size:24px}.note{font-size:12px}.note strong{color:#d8e5f4;font-weight:500}
+details{margin-top:15px;color:var(--muted);font-size:12px}summary{cursor:pointer;width:fit-content}.table-scroll{overflow:auto;margin-top:12px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid var(--line);padding:6px 10px;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--text)}.sources{overflow-wrap:anywhere;margin-top:10px}.error{padding:15px;background:#7b2435;border-radius:10px;margin-bottom:15px}
+@media(max-width:720px){main{padding:20px 14px}.plots{grid-template-columns:1fr}.summary{gap:10px}.card{padding:12px}.numbers{gap:10px;grid-template-columns:1fr}.number{font-size:24px}.card h2 span{display:block;margin-left:0}.badge{display:none}.footer{grid-template-columns:1fr;gap:5px}.playback{gap:8px}label.speed{margin-left:0}.scrub{gap:6px}.scrub label{white-space:normal;max-width:85px}}
+@media(max-width:380px){.summary{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}@media print{body{background:white;color:black}.controls{display:none}main{padding:0}.note,.subtitle{color:#333}}
+</style>
+</head>
+<body>
+<main>
+<div id="error" class="error" role="alert" hidden></div>
+<header>
+ <div><div class="eyebrow">Caldova Bank / Korea Central</div><h1>HorizonDB vs PostgreSQL</h1><p class="subtitle">Recorded benchmark replay &middot; 64 clients / 64 jobs &middot; scale 13,333</p></div>
+ <div class="badge">Verified runs &middot; zero transaction errors</div>
+</header>
+<section class="summary" aria-label="Replay values and final maximum TPS and minimum latency">
+ <article class="card"><h2 class="h">HorizonDB <span id="h-card-state">REPLAY STARTING</span></h2><div id="h-card-values" class="numbers"><div><div class="number">0 <span class="unit">TPS</span></div><div class="metric-label">Throughput</div></div><div><div class="number">0 <span class="unit">ms</span></div><div class="metric-label">Average latency</div></div></div></article>
+ <article class="card pg"><h2 class="p">Standalone PostgreSQL <span id="p-card-state">REPLAY STARTING</span></h2><div id="p-card-values" class="numbers"><div><div class="number">0 <span class="unit">TPS</span></div><div class="metric-label">Throughput</div></div><div><div class="number">0 <span class="unit">ms</span></div><div class="metric-label">Average latency</div></div></div></article>
+</section>
+<section class="plots" aria-label="Recorded interval comparison">
+ <article class="plot"><div class="plot-title"><h2>Transaction throughput</h2><span class="direction">Higher is better</span></div><div class="values"><span class="h"><i class="dot"></i>HorizonDB <b id="h-tps">&mdash;</b></span><span class="p"><i class="dot"></i>PostgreSQL <b id="p-tps">&mdash;</b></span></div><svg id="tps-chart" role="img" aria-label="Transactions per second, trailing 5-sample moving average"></svg><p class="chart-note">TPS &middot; 5-sample moving average</p></article>
+ <article class="plot"><div class="plot-title"><h2>Transaction latency</h2><span class="direction">Lower is better</span></div><div class="values"><span class="h"><i class="dot"></i>HorizonDB <b id="h-latency">&mdash;</b></span><span class="p"><i class="dot"></i>PostgreSQL <b id="p-latency">&mdash;</b></span></div><svg id="latency-chart" role="img" aria-label="Average transaction latency in milliseconds, trailing 5-sample moving average"></svg><p class="chart-note">Milliseconds &middot; 5-sample moving average, not p95 or p99</p></article>
+</section>
+<section class="controls" aria-label="Replay controls">
+ <div class="playback"><button id="play" class="primary" type="button">Play</button><button id="restart" type="button">Restart</button><span class="time"><span id="clock">0:00</span> <span class="unit">/ 4:00</span></span><label class="speed" for="speed">Playback speed</label><select id="speed"><option value="5">5x / 42 seconds</option><option value="15" selected>15x / 14 seconds</option><option value="30">30x / 7 seconds</option></select><label class="loop"><input id="loop" type="checkbox">Loop</label></div>
+ <div class="scrub"><label for="timeline">Elapsed test time</label><input id="timeline" type="range" min="0" max="240" step="15" value="0" aria-valuetext="0 seconds"></div><p id="status" role="status">Press Play to start the replay.</p>
+</section>
+<div class="footer"><p class="takeaway"><strong>3.13x</strong> overall TPS for HorizonDB</p><p class="note"><strong>Historical replay, not live telemetry.</strong> Four-minute view of the original five-minute runs. Two separate, sequential runs on the same client are aligned by elapsed time &mdash; not a simultaneous test. Lines show trailing 5-sample moving averages (75 seconds); early points use the available samples. Top values and final min/max describe these displayed series. Original readings and unchanged native final results are retained below; native TPS excludes initial connection time. Single passes do not establish statistical significance or a causal bottleneck.</p></div>
+<details><summary>Recorded samples and provenance</summary><p id="native-summary" class="sources"></p><div class="table-scroll"><table><caption>Actual native pgbench progress samples</caption><thead><tr><th>Elapsed (s)</th><th>HorizonDB TPS</th><th>PostgreSQL TPS</th><th>HorizonDB latency (ms)</th><th>PostgreSQL latency (ms)</th></tr></thead><tbody id="sample-table"></tbody></table></div><p id="sources" class="sources"></p></details>
+<noscript><p class="error">JavaScript is required for the replay and its summary values.</p></noscript>
+</main>
+<script id="benchmark-data" type="application/json">{"region":"Korea Central","clients":64,"threads":64,"duration":300,"scale":13333,"intervalSeconds":15,"series":[{"key":"horizon","label":"HorizonDB","runId":"f227c461-c35d-44d5-8d3c-7c2abd453e17","samples":[{"elapsed":15.0,"tps":2783.2,"latencyMs":19.968},{"elapsed":30.0,"tps":11290.5,"latencyMs":5.669},{"elapsed":45.0,"tps":11283.6,"latencyMs":5.672},{"elapsed":60.0,"tps":11249.7,"latencyMs":5.689},{"elapsed":75.0,"tps":11352.5,"latencyMs":5.638},{"elapsed":90.0,"tps":11295.3,"latencyMs":5.665},{"elapsed":105.0,"tps":11353.1,"latencyMs":5.638},{"elapsed":120.0,"tps":11338.7,"latencyMs":5.644},{"elapsed":135.0,"tps":11353.1,"latencyMs":5.637},{"elapsed":150.0,"tps":11413.7,"latencyMs":5.607},{"elapsed":165.0,"tps":11363.5,"latencyMs":5.632},{"elapsed":180.0,"tps":11272.4,"latencyMs":5.677},{"elapsed":195.0,"tps":11406.0,"latencyMs":5.611},{"elapsed":210.0,"tps":11206.5,"latencyMs":5.71},{"elapsed":225.0,"tps":10579.7,"latencyMs":6.049},{"elapsed":240.0,"tps":9917.7,"latencyMs":6.454},{"elapsed":255.0,"tps":11216.0,"latencyMs":5.706},{"elapsed":270.0,"tps":9559.6,"latencyMs":6.695},{"elapsed":285.0,"tps":10863.6,"latencyMs":5.891},{"elapsed":300.0,"tps":10014.7,"latencyMs":6.39}],"final":{"tps":10675.161549,"latencyMs":5.995,"transactions":3181764,"errors":0},"intervalTps":{"minimum":2783.2,"maximum":11413.7,"mean":10605.655},"sourceFile":"orcas-bare-run-f227c461-c35d-44d5-8d3c-7c2abd453e17-verified.local.json","sourceSha256":"975720376ceab4dd404a938d0f09400d81a0fb48193f683c795ed04587118dc7"},{"key":"postgres","label":"Standalone PostgreSQL","runId":"b90f9a9a-e2c8-48d3-a736-793f529380cb","samples":[{"elapsed":15.0,"tps":4993.4,"latencyMs":12.561},{"elapsed":30.0,"tps":3216.9,"latencyMs":19.905},{"elapsed":45.0,"tps":3333.6,"latencyMs":19.144},{"elapsed":60.0,"tps":3245.0,"latencyMs":19.74},{"elapsed":75.0,"tps":3326.5,"latencyMs":19.27},{"elapsed":90.0,"tps":3314.6,"latencyMs":19.313},{"elapsed":105.0,"tps":3294.2,"latencyMs":19.421},{"elapsed":120.0,"tps":3324.7,"latencyMs":19.216},{"elapsed":135.0,"tps":3327.1,"latencyMs":19.272},{"elapsed":150.0,"tps":3320.8,"latencyMs":19.277},{"elapsed":165.0,"tps":3345.3,"latencyMs":19.123},{"elapsed":180.0,"tps":3314.9,"latencyMs":19.303},{"elapsed":195.0,"tps":3361.5,"latencyMs":19.048},{"elapsed":210.0,"tps":3339.5,"latencyMs":19.126},{"elapsed":225.0,"tps":3311.5,"latencyMs":19.365},{"elapsed":240.0,"tps":3400.9,"latencyMs":18.814},{"elapsed":255.0,"tps":3341.5,"latencyMs":19.158},{"elapsed":270.0,"tps":3330.5,"latencyMs":19.217},{"elapsed":285.0,"tps":3380.1,"latencyMs":18.934},{"elapsed":300.0,"tps":3380.0,"latencyMs":18.921}],"final":{"tps":3413.18005,"latencyMs":18.748,"transactions":1023103,"errors":0},"intervalTps":{"minimum":3216.9,"maximum":4993.4,"mean":3410.125},"sourceFile":"orcas-bare-postgres-run-b90f9a9a-e2c8-48d3-a736-793f529380cb-verified.local.json","sourceSha256":"44ad1b64d90d7ec35d8a4ebb665c595b0574fa1874a1958c234106dbb4403458"}]}</script>
+<script>
+"use strict";
+const DATA=JSON.parse(document.getElementById("benchmark-data").textContent);
+const $=id=>document.getElementById(id);
+const svgNS="http://www.w3.org/2000/svg";
+const colors={horizon:"#48dcdf",postgres:"#ffbc74"};
+const format=(value,digits=1)=>value.toLocaleString("en-US",{minimumFractionDigits:digits,maximumFractionDigits:digits});
+const clock=value=>`${Math.floor(value/60)}:${String(Math.floor(value%60)).padStart(2,"0")}`;
+const motion=matchMedia("(prefers-reduced-motion: reduce)");
+const startTime=()=>0;
+const replayDuration=240;
+const smoothingWindow=5;
+const chartSamples=series=>{
+ const rows=series.samples.filter(row=>row.elapsed>DATA.intervalSeconds&&row.elapsed<=replayDuration);
+ return rows.map((row,index)=>{
+  const recent=rows.slice(Math.max(0,index-smoothingWindow+1),index+1);
+  const mean=field=>recent.reduce((sum,sample)=>sum+sample[field],0)/recent.length;
+  return {...row,tps:mean("tps"),latencyMs:mean("latencyMs"),averagedSamples:recent.length};
+ });
+};
+const playbackStartTime=()=>chartSamples(DATA.series[0])[0].elapsed;
+let elapsed=0,playing=false,previous=null,lastCount=-1,lastSecond=-1,lastComplete=null,loopHoldUntil=null;
+const charts=[{id:"tps-chart",field:"tps",maximum:12000,ticks:[0,3000,6000,9000,12000],unit:"TPS"},{id:"latency-chart",field:"latencyMs",maximum:25,ticks:[0,5,10,15,20,25],unit:"ms"}];
+function element(tag,attributes={},text){
+ const item=document.createElementNS(svgNS,tag);
+ for(const [key,value] of Object.entries(attributes))item.setAttribute(key,String(value));
+ if(text!==undefined)item.textContent=text;
+ return item;
+}
+function draw(chart,count){
+ const svg=$(chart.id),width=Math.max(220,svg.getBoundingClientRect().width),height=280;
+ const left=48,right=16,top=18,bottom=38,plotWidth=width-left-right,plotHeight=height-top-bottom;
+ chart.width=plotWidth;chart.left=left;
+ svg.replaceChildren();svg.setAttribute("viewBox",`0 0 ${width} ${height}`);
+ svg.append(element("title",{},`${chart.unit}: trailing 5-sample moving averages for HorizonDB and standalone PostgreSQL`));
+ const x=time=>left+(time-startTime())/(replayDuration-startTime())*plotWidth,y=value=>top+(1-value/chart.maximum)*plotHeight;
+ for(const tick of chart.ticks){
+  svg.append(element("line",{x1:left,y1:y(tick),x2:width-right,y2:y(tick),stroke:"#26384f","stroke-dasharray":"3 5"}));
+  svg.append(element("text",{x:left-9,y:y(tick)+4,fill:"#a8b8ce","text-anchor":"end","font-size":11},chart.unit==="TPS"&&tick>=1000?`${tick/1000}k`:String(tick)));
+ }
+ for(const tick of [startTime(),60,120,180,240])svg.append(element("text",{x:x(tick),y:height-16,fill:"#a8b8ce","text-anchor":"middle","font-size":11},clock(tick)));
+ svg.append(element("line",{class:"cursor",x1:x(elapsed),x2:x(elapsed),y1:top,y2:height-bottom,stroke:"#e3edf8","stroke-opacity":".4","stroke-dasharray":"4 4"}));
+ for(const series of DATA.series){
+  const rows=chartSamples(series).slice(0,count);
+  if(!rows.length)continue;
+  const path=rows.map((row,index)=>`${index?"L":"M"}${x(row.elapsed)},${y(row[chart.field])}`).join(" ");
+  svg.append(element("path",{d:path,fill:"none",stroke:colors[series.key],"stroke-width":3,"stroke-linejoin":"round","data-series":series.key}));
+  for(const [index,row] of rows.entries()){
+   const circle=element("circle",{class:"sample","data-series":series.key,"data-elapsed":row.elapsed,"data-value":row[chart.field],"data-window":row.averagedSamples,cx:x(row.elapsed),cy:y(row[chart.field]),r:index===rows.length-1?5:3,fill:colors[series.key],stroke:"#101d30","stroke-width":1.5});
+   circle.append(element("title",{},`${series.label} at ${clock(row.elapsed)}: ${format(row[chart.field],chart.unit==="ms"?3:1)} ${chart.unit} (mean of ${row.averagedSamples} recorded intervals)`));svg.append(circle);
+  }
+ }
+}
+function render(force=false){
+ const samples=chartSamples(DATA.series[0]),total=samples.length;
+ const count=samples.filter(row=>row.elapsed<=elapsed+1e-7).length;
+ const complete=elapsed>=replayDuration;
+ if(force||count!==lastCount||complete!==lastComplete){
+  for(const chart of charts)draw(chart,count);
+  for(const [index,prefix] of ["h","p"].entries()){
+   const row=chartSamples(DATA.series[index])[count-1];
+   $(prefix+"-tps").textContent=row?format(row.tps):"\u2014";
+   $(prefix+"-latency").textContent=row?`${format(row.latencyMs,3)} ms`:"\u2014";
+  }
+  updateCards(count,complete);
+  lastCount=count;
+  lastComplete=complete;
+ }
+ for(const chart of charts){const cursor=$(chart.id).querySelector(".cursor"),x=chart.left+(elapsed-startTime())/(replayDuration-startTime())*chart.width;cursor.setAttribute("x1",x);cursor.setAttribute("x2",x)}
+ $("timeline").value=String(Math.floor(elapsed/15)*15);
+ $("timeline").setAttribute("aria-valuetext",`${Math.floor(elapsed)} seconds; ${count} of ${total} recorded samples`);
+ if(force||Math.floor(elapsed)!==lastSecond){
+  $("clock").textContent=clock(elapsed);
+  $("status").textContent=count?`${playing?"Playing":elapsed===replayDuration?"Replay complete":"Paused"} \u00b7 ${count}/${total} visible samples per system \u00b7 Last recorded interval ends at ${clock(samples[count-1].elapsed)}`:elapsed===0&&!playing?"Press Play to start the replay.":`No visible sample yet. First visible interval ends at ${clock(samples[0].elapsed)}.`;
+  lastSecond=Math.floor(elapsed);
+ }
+ $("play").textContent=playing?"Pause":elapsed===replayDuration?"Replay":"Play";
+ $("play").setAttribute("aria-label",playing?"Pause replay":elapsed===replayDuration?"Replay from start":"Play replay");
+}
+function metricNode([value,unit,label,digits]){
+ const group=document.createElement("div"),number=document.createElement("div"),suffix=document.createElement("span"),caption=document.createElement("div");
+ number.className="number";number.textContent=format(value,digits)+" ";
+ suffix.className="unit";suffix.textContent=unit;number.append(suffix);
+ caption.className="metric-label";caption.textContent=label;
+ group.append(number,caption);return group;
+}
+function updateCards(count,complete){
+ for(const [index,prefix] of ["h","p"].entries()){
+  const rows=chartSamples(DATA.series[index]),row=rows[count-1];
+  const metrics=[
+   [complete?Math.max(...rows.map(sample=>sample.tps)):row?.tps??0,"TPS",complete?"Max TPS":"Throughput",row?1:0],
+   [complete?Math.min(...rows.map(sample=>sample.latencyMs)):row?.latencyMs??0,"ms",complete?"Min latency":"Average latency",row?3:0]
+  ];
+  $(prefix+"-card-values").replaceChildren(...metrics.map(metricNode));
+  $(prefix+"-card-state").textContent=complete?"REPLAY COMPLETE":count?"CURRENT REPLAY":"REPLAY STARTING";
+ }
+}
+function frame(now){
+ if(loopHoldUntil!==null&&playing&&now>=loopHoldUntil){
+  if($("loop").checked)elapsed=playbackStartTime();else playing=false;
+  loopHoldUntil=null;render(true);
+ }else if(loopHoldUntil===null&&previous!==null&&playing){
+  elapsed=Math.min(replayDuration,elapsed+(now-previous)/1000*Number($("speed").value));
+  if(elapsed>=replayDuration){if($("loop").checked)loopHoldUntil=now+2000;else playing=false}
+  render();
+ }
+ previous=now;requestAnimationFrame(frame);
+}
+$("play").addEventListener("click",()=>{
+ if(elapsed>=replayDuration&&!playing){elapsed=startTime();loopHoldUntil=null}
+ if(!playing)elapsed=Math.max(elapsed,playbackStartTime());
+ playing=!playing;previous=null;render(true);
+});
+$("restart").addEventListener("click",()=>{elapsed=startTime();playing=false;previous=null;loopHoldUntil=null;render(true)});
+$("timeline").addEventListener("input",event=>{elapsed=Number(event.target.value);playing=false;previous=null;loopHoldUntil=null;render(true)});
+function configureView(){
+ $("timeline").min=String(startTime());
+ $("timeline").max=String(replayDuration);
+ for(const option of $("speed").options){
+  const seconds=(replayDuration-playbackStartTime())/Number(option.value);
+  option.textContent=`${option.value}x / ${format(seconds,Number.isInteger(seconds)?0:1)} seconds`;
+ }
+}
+motion.addEventListener("change",event=>{if(event.matches){playing=false;render(true)}});
+new ResizeObserver(()=>render(true)).observe(document.querySelector(".plots"));
+for(let index=0;index<20;index++){
+ const h=DATA.series[0].samples[index],p=DATA.series[1].samples[index],tr=document.createElement("tr");
+ for(const text of [String(h.elapsed),format(h.tps),format(p.tps),format(h.latencyMs,3),format(p.latencyMs,3)]){
+  const td=document.createElement("td");td.textContent=text;tr.append(td);
+ }
+ $("sample-table").append(tr);
+}
+$("sources").textContent=DATA.series.map(series=>`${series.label}: run ${series.runId}; source ${series.sourceFile}; SHA-256 ${series.sourceSha256}`).join(" | ");
+$("native-summary").textContent=DATA.series.map(series=>`${series.label} final native result: ${format(series.final.tps,2)} TPS; ${format(series.final.latencyMs,3)} ms average latency.`).join(" | ");
+addEventListener("error",event=>{$("error").hidden=false;$("error").textContent="The replay encountered an error: "+event.message;playing=false});
+configureView();render(true);requestAnimationFrame(frame);
+</script>
+</body>
+</html>

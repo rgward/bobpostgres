@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#113e35">
+  <title>Find your next escape · Fictional Washington campsites</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/vendor/leaflet.css">
+  <script src="/vendor/leaflet.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div id="app-content">
+  <a class="skip-link" href="#explore">Skip to campsite search</a>
+  <header class="hero">
+    <nav class="shell"><a class="brand" href="/">◈ EVERGREEN / ESCAPES</a><span class="badge">A fictional PostgreSQL demo</span></nav>
+    <div class="shell hero-copy">
+      <p class="eyebrow">WASHINGTON STATE · A LITTLE CLOSER TO WILD</p>
+      <h1>Find your<br><em>next escape.</em></h1>
+      <p>Quiet lakes. Tall cedars. Room to breathe.<br>Explore fictional campsites with the power of PostgreSQL.</p>
+      <a class="button light" href="#explore">Explore the campsites ↓</a>
+      <button id="guide-start" class="secondary" type="button" aria-controls="demo-guide" aria-expanded="false">Start guided demo</button>
+    </div>
+    <div class="landscape" aria-hidden="true"><span>△</span><span>△</span><span>△</span></div>
+    <div class="shell hero-footer">47.608° N / 122.335° W <span>Seattle is your starting point</span></div>
+  </header>
+  <section id="demo-guide" class="demo-guide" aria-labelledby="guide-title" hidden>
+    <p id="guide-progress" class="eyebrow"></p>
+    <h2 id="guide-title" tabindex="-1"></h2>
+    <p id="guide-instruction"></p>
+    <p class="hint">Click the highlighted control, then choose Next. Next and Back only change the instructions; they never submit a search or booking.</p>
+    <div class="inline guide-navigation">
+      <button id="guide-back" class="secondary" type="button">Back</button>
+      <button id="guide-next" type="button">Next</button>
+      <button id="guide-exit" class="secondary" type="button">Exit guide</button>
+    </div>
+  </section>
+  <button id="debug-toggle" class="debug-toggle" type="button" aria-controls="debug-panel" aria-expanded="false">Debug</button>
+  <aside id="debug-panel" class="debug-panel" aria-labelledby="debug-title" hidden>
+    <div class="debug-heading"><div><p class="eyebrow">UNDER THE CANOPY</p><h2 id="debug-title">PostgreSQL, live.</h2></div><button id="debug-close" class="secondary" type="button" aria-label="Close debug sidebar">Close</button></div>
+    <p class="debug-intro">The SQL behind your last action, from the same query definitions the server executes. Parameters are bound separately, not interpolated.</p>
+    <section class="debug-activity" aria-labelledby="activity-title">
+      <h3 id="activity-title">Live action</h3>
+      <p id="activity-instruction">Run a search, book a stay, or look up a name. This panel updates automatically.</p>
+      <p id="activity-result" role="status" aria-live="polite">No live action yet.</p>
+    </section>
+    <label for="execution-history">Recent actions</label><select id="execution-history"><option value="">Waiting for a database action</option></select>
+    <p id="execution-summary" role="status" aria-live="polite">Search for campsites to see the query here.</p>
+    <p id="execution-request" class="debug-request"></p>
+    <h3>SQL statement</h3><pre tabindex="0" aria-label="Executed SQL"><code id="execution-sql">No query yet.</code></pre>
+    <h3>Bound parameters</h3><dl id="execution-parameters"></dl>
+    <p id="execution-explanation" class="debug-explanation"></p>
+    <p class="debug-footnote">Read-only inspector, not a SQL console. Demo aliases are redacted. Time includes the server's database call and connection acquisition, not just query execution.</p>
+  </aside>
+  <main class="shell">
+    <section class="intro" aria-label="PostgreSQL features">
+      <div><p class="eyebrow">NATURE UP FRONT. POSTGRESQL UNDERNEATH.</p><h2>One database. Many ways to discover.</h2></div>
+      <div class="chips"><span>PostGIS · nearby</span><span>Full-text · meaning</span><span>JSONB · amenities</span><span>pg_trgm · typos</span><span>Ranges · availability</span></div>
+    </section>
+    <section id="explore" class="explore">
+      <aside class="filters">
+        <p class="eyebrow">MAKE IT YOUR KIND OF WEEKEND</p><h2>Your escape, refined.</h2>
+        <form id="search-form">
+          <label for="text">What are you looking for?</label><input id="text" name="text" value="lake kayaking" maxlength="200">
+          <label for="capacity">Minimum capacity</label><input id="capacity" name="capacity" type="number" min="1" max="20" value="4" required>
+          <label for="radius">Distance from Seattle (km)</label><input id="radius" name="radius_km" type="number" min="1" max="200" step="any" value="45" required>
+          <div class="date-fields"><div><label for="check-in">Check-in</label><input id="check-in" name="check_in" type="date" value="2030-07-11" required></div><div><label for="check-out">Checkout</label><input id="check-out" name="check_out" type="date" value="2030-07-13" required></div></div>
+          <label class="check"><input name="pet_friendly" type="checkbox" checked> Pet-friendly</label>
+          <label class="check"><input name="kayak_rental" type="checkbox" checked> Kayak rental</label>
+          <label class="check"><input name="available_only" type="checkbox" checked> Available for these dates only</label>
+          <p class="hint">Checkout-day arrivals are welcome. Stays: 1–30 nights.</p>
+          <button id="search-submit" type="submit">Find my escape ↗</button>
+        </form>
+        <details><summary>How this search works</summary><p>PostGIS measures real geographic distance from Seattle. Full-text search matches words in names and descriptions. JSONB filters amenities. Date ranges exclude overlapping stays.</p></details>
+      </aside>
+      <section class="results" aria-labelledby="results-title">
+        <div class="section-heading"><div><p class="eyebrow">LESS SCROLLING. MORE STAR-GAZING.</p><h2 id="results-title">Somewhere good is out there.</h2></div><span class="badge pale">Fictional sites only</span></div>
+        <p id="service-status" class="notice" role="status">Checking campsite service…</p>
+        <section id="booking-receipts" class="booking-receipts" aria-labelledby="receipts-title" hidden>
+          <h3 id="receipts-title">Your demo bookings this visit</h3>
+          <ul id="saved-bookings" aria-live="polite" aria-relevant="additions"></ul>
+          <p class="hint">Saved in the shared demo database, not real travel reservations. This receipt list lasts only while this page is open; reloading clears the list, not the bookings. Booked sites may disappear from available search results.</p>
+        </section>
+        <p id="search-status" role="status" aria-live="polite">Search to discover your next escape.</p>
+        <section class="map-panel" aria-labelledby="map-title">
+          <div class="map-heading"><div><p class="eyebrow">POSTGIS, ON THE MAP</p><h3 id="map-title">Your escape has coordinates.</h3></div><button id="map-reset" class="secondary" type="button">Reset view</button></div>
+          <p id="map-caption" class="hint">Campsite markers use the locations stored in PostgreSQL. The ring shows the search radius from Seattle.</p>
+          <div id="campsite-map" role="region" aria-label="Interactive campsite map with Seattle and search radius"></div>
+          <p id="map-status" class="hint" role="status">Loading street map…</p>
+          <p class="map-legend"><span class="map-dot"></span>Available <span class="map-dot unavailable"></span>Unavailable <span class="map-dot seattle"></span>Seattle · Click a marker for campsite details.</p>
+        </section>
+        <div id="campsites" class="cards"></div>
+        <section class="typo-panel">
+          <p class="eyebrow">A LITTLE TYPO SHOULDN'T STOP AN ADVENTURE</p><h3>Remember the place, not the spelling.</h3>
+          <form id="name-form"><label for="name-query">Try a misspelled campsite name</label><div class="inline"><input id="name-query" value="Lake Samamish Heron" maxlength="120" required><button type="submit">Find name</button></div></form>
+          <p class="hint">pg_trgm compares three-letter patterns to find similar names. This lookup does not apply the availability or distance filters above.</p>
+          <p id="name-status" role="status" aria-live="polite"></p><ul id="name-matches"></ul>
+        </section>
+      </section>
+    </section>
+    <section class="tech-grid" aria-label="Technology explained">
+      <article><span>01 / PostGIS</span><h3>Near means near.</h3><p>Geography-aware radius search finds sites within your chosen kilometers, not a square on a map.</p></article>
+      <article><span>02 / Full-text + JSONB</span><h3>Words meet wish lists.</h3><p>Search “lake kayaking” and combine structured pet-friendly and kayak-rental filters in one query.</p></article>
+      <article><span>03 / Range constraints</span><h3>No double-booked weekends.</h3><p>PostgreSQL protects overlapping stays atomically. Checkout is exclusive, so the next arrival can be the same day.</p></article>
+    </section>
+  </main>
+  <footer class="shell footer"><strong>◈ EVERGREEN / ESCAPES</strong><p>All campsites and bookings are fictional. Not a real travel or reservation service. Use a demo alias, never a personal name.</p></footer>
+  </div>
+  <dialog id="booking-dialog" aria-labelledby="booking-title">
+    <form id="booking-form">
+      <p class="eyebrow">JUST A DEMO. STILL A GREAT ESCAPE.</p><h2 id="booking-title">Book a fictional stay</h2>
+      <p id="booking-site"></p><p id="booking-dates"></p>
+      <label for="guest-alias">Demo alias — not your personal name</label><input id="guest-alias" maxlength="60" placeholder="Cedar Explorer" autocomplete="off" required>
+      <p class="hint">Letters, numbers, spaces, underscores and hyphens only. No real booking, payment or guest directory.</p>
+      <label class="check"><input id="booking-confirm" type="checkbox" required> I confirm: save this fictional booking to the shared database. It will persist and affect availability.</label>
+      <p id="booking-status" role="status" aria-live="polite"></p>
+      <div class="inline"><button id="booking-submit" type="submit">Create demo booking</button><button id="booking-close" type="button" class="secondary">Close</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

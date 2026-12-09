@@ -1,0 +1,35 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.47.16.16243",
+      "templateHash": "3956638372618908478"
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Network/loadBalancers/backendAddressPools",
+      "apiVersion": "2024-05-01",
+      "name": "[format('{0}/{1}', 'caldova-postgres-ha', 'databases')]",
+      "properties": {
+        "copy": [
+          {
+            "name": "loadBalancerBackendAddresses",
+            "count": "[length(createArray('10.42.1.4', '10.42.1.5'))]",
+            "input": {
+              "name": "[format('database-{0}', copyIndex('loadBalancerBackendAddresses'))]",
+              "properties": {
+                "ipAddress": "[createArray('10.42.1.4', '10.42.1.5')[copyIndex('loadBalancerBackendAddresses')]]",
+                "virtualNetwork": {
+                  "id": "[resourceId('Microsoft.Network/virtualNetworks', 'caldova-vnet')]"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
