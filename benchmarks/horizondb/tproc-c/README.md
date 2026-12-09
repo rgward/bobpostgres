@@ -75,10 +75,9 @@ benchmark client. The reference profile is PostgreSQL 17, Intel Generation 1,
 64 provisioned vCores, two zone-redundant nodes, and a Windows Server 2025
 `Standard_D64ds_v5` client placed in the observed read-write node's zone.
 
-The `smoke` profile is 1,000 warehouses, 64 load users, 64 benchmark users,
-2-minute ramp-up and 10-minute measurement. The `full` profile is 95,000
-warehouses, 64 load users, 512 benchmark users, 15-minute ramp-up and 45-minute
-measurement. Each phase has one additional HammerDB monitor user. These are
+The full profile is 95,000 warehouses, 64 load users, 512 benchmark users,
+15-minute ramp-up and 45-minute measurement. Each phase has one additional
+HammerDB monitor user. These are
 HammerDB workload settings, not a claim of audited TPC-C compliance.
 
 ## How the package works
@@ -95,7 +94,7 @@ close your terminal.
 | `horizondbperf\deploy-centralus-windows.ps1` | Plans, deploys, and verifies the cluster, private network, and Windows client |
 | `horizondbperf\create-horizondb-cluster.ps1` | Cluster-only create/verify, called by the deployment script |
 | `horizondbperf\infra\` | Client Bicep template and client bootstrap/TLS scripts |
-| `horizondbperf\create-centralus-tpcc-database.ps1` | Creates the empty `tpcc_smoke` or `tpcc` database |
+| `horizondbperf\create-centralus-tpcc-database.ps1` | Creates the empty `tpcc` database |
 | `horizondbperf\hammerdb\windows\start-workflow.ps1` | Launcher for `Plan`, `Preflight`, `Load`, `Benchmark`, and `Status` |
 | `horizondbperf\*.tcl`, `horizondbperf\hammerdb\windows\workflow.ps1` | HammerDB load/benchmark scripts and the client-side runtime |
 | `tools\benchmark-client\` | Required client patch workflow and its launch gate |
@@ -229,14 +228,14 @@ Run Command record, which client patching may remove while disabling hotpatching
 
 ## 3. Create only the empty workload database
 
-This is a separate, explicitly gated action. It creates only the selected empty
-database (`tpcc_smoke` for the smoke profile or `tpcc` for full), and verifies
+This is a separate, explicitly gated action. It creates only the empty
+`tpcc` database for the full profile, and verifies
 it has no user tables. It does not load data:
 
 ```powershell
 pwsh -NoProfile -File .\horizondbperf\create-centralus-tpcc-database.ps1 `
     -Action Plan -SubscriptionId $subscription -OwnerTagValue $ownerTag `
-    -DatabaseName tpcc_smoke
+    -DatabaseName tpcc
 ```
 
 Review the plan, then explicitly approve the empty database creation:
@@ -244,23 +243,42 @@ Review the plan, then explicitly approve the empty database creation:
 ```powershell
 pwsh -NoProfile -File .\horizondbperf\create-centralus-tpcc-database.ps1 `
     -Action Create -SubscriptionId $subscription -OwnerTagValue $ownerTag `
-    -DatabaseName tpcc_smoke -ApproveDatabaseCreation
+    -DatabaseName tpcc -ApproveDatabaseCreation
 ```
 
 The script uses the discovered endpoint, private endpoint IP, and CA bundle with
 `sslmode=verify-full`. It refuses to proceed if the database contains user
 tables. It does not reset or repair an existing database.
 
-For the full profile, pass `-DatabaseName tpcc` to both commands instead.
+## 4. Configure and run the full load
 
-## 4. Configure and run a smoke load
+Save this full-scale profile as
+`horizondbperf\hammerdb\windows\tpcc.private.json`, a private file ignored by Git:
 
-Copy the example profile to a private, ignored file:
-
-```powershell
-Copy-Item `
-    .\horizondbperf\hammerdb\windows\centralus-smoke.config.example.json `
-    .\horizondbperf\hammerdb\windows\smoke.private.json
+```json
+{
+  "owner": "REPLACE-WITH-OWNER-TAG-VALUE",
+  "subscription_id": "REPLACE-WITH-SUBSCRIPTION-GUID",
+  "resource_group": "horizondb-tpcc-rg",
+  "cluster_name": "horizondb-tpcc",
+  "client_vm_name": "hdb-tpcc-client",
+  "network_prefix": "hdb-tpcc",
+  "hostname": "REPLACE-WITH-ENDPOINTS-LIST-FQDN",
+  "private_ip": "REPLACE-WITH-PRIVATE-ENDPOINT-IP",
+  "administrator_login": "REPLACE-WITH-CLUSTER-ADMIN-LOGIN",
+  "client_zone": "REPLACE-WITH-SERVICE-READ-WRITE-ZONE",
+  "location": "REPLACE-WITH-AZURE-REGION",
+  "run_id": "REPLACE-WITH-FRESH-RUN-ID",
+  "ca_bundle": "C:\\hdbperf\\certs\\horizondb-trusted-ca.pem",
+  "hammerdb_home": "C:\\HammerDB-6.1.1",
+  "psql_exe": "C:\\Program Files\\PostgreSQL\\17\\bin\\psql.exe",
+  "database_name": "tpcc",
+  "warehouse_count": 95000,
+  "load_vu_count": 64,
+  "benchmark_vu_count": 512,
+  "rampup_minutes": 15,
+  "duration_minutes": 45
+}
 ```
 
 Fill in every `REPLACE-WITH-...` value and keep the rest consistent with your
@@ -282,16 +300,14 @@ deployment:
 The cluster/pool/VM resource IDs are derived and checked from those names. Keep
 this file private; it must not contain a password, and unknown fields are
 rejected. Leave `ca_bundle`, `hammerdb_home`, and `psql_exe` at the paths the
-client bootstrap installs. For the full profile, update the workload fields
-together to `database_name: tpcc`, `warehouse_count: 95000`,
-`benchmark_vu_count: 512`, `rampup_minutes: 15`, and `duration_minutes: 45`;
-do not change the fixed load user count.
+client bootstrap installs. Keep the full-scale workload settings together as
+shown; do not change the fixed load user count.
 
 Start with offline validation, then the read-only connectivity/TLS preflight:
 
 ```powershell
 $launcher = '.\horizondbperf\hammerdb\windows\start-workflow.ps1'
-$config = '.\horizondbperf\hammerdb\windows\smoke.private.json'
+$config = '.\horizondbperf\hammerdb\windows\tpcc.private.json'
 
 pwsh -NoProfile -File $launcher -ConfigPath $config -Action Plan
 pwsh -NoProfile -File $launcher -ConfigPath $config -Action Preflight
