@@ -1,5 +1,74 @@
 # HorizonDB HammerDB TPC-C (TPROC-C)
 
+## Recorded full-scale test result
+
+![New Orders per Minute: 462,650](https://img.shields.io/badge/NOPM-462%2C650-0078D4?style=for-the-badge)
+![PostgreSQL Transactions per Minute: 1,064,274](https://img.shields.io/badge/PostgreSQL_TPM-1%2C064%2C274-00875A?style=for-the-badge)
+![Successful virtual users: 513 of 513](https://img.shields.io/badge/Virtual_users-513_of_513-8250DF?style=for-the-badge)
+
+**95,000 warehouses. 512 workload users. 45 measured minutes.**
+
+The following is a historical HorizonDB result from **November 29, 2026**,
+transcribed from the retained run summary and captured HammerDB result line.
+It is not a new run or an end-to-end validation of the generalized scripts in
+this package.
+
+> [!IMPORTANT]
+> One recorded run, not a repeated-run average or a performance guarantee.
+> These figures are HammerDB NOPM and PostgreSQL TPM, **not audited TPC-C tpmC**.
+> Original client logs and Azure Monitor history are no longer available.
+
+### Outcome
+
+| Measure | Recorded result |
+| --- | --- |
+| New Orders per Minute (NOPM) | **462,650** |
+| PostgreSQL Transactions per Minute (TPM) | **1,064,274** |
+| Successful virtual users | **513 of 513** |
+
+The retained native result line is:
+
+```text
+TEST RESULT : System achieved 462650 NOPM from 1064274 PostgreSQL TPM
+```
+
+NOPM counts new orders per minute; TPM is the PostgreSQL driver's reported
+transaction rate. Neither figure is an audited TPC-C `tpmC` result.
+
+### Test conditions
+
+| Setting | Recorded value |
+| --- | --- |
+| Region | Central US |
+| Database engine | PostgreSQL 17.11, Azure HorizonDB build `532bbf654b7` |
+| Database compute and HA | 64 provisioned vCores, two zone-redundant nodes |
+| Client VM size | `Standard_D64ds_v5` |
+| Benchmark tool | HammerDB 6.1.1, native PostgreSQL TPC-C timed driver |
+| Dataset | 95,000 warehouses; all warehouses enabled |
+| Concurrency | 512 workload virtual users plus one monitor |
+| Timing | 15-minute ramp-up, followed by 45 measured minutes |
+| Measured window | November 29, 2026, 19:33:00-20:18:00 UTC |
+| Keying and thinking time | Disabled |
+
+### Evidence and reproducibility limits
+
+- This is one recorded run, not a repeated-run average or a performance
+  guarantee for another deployment.
+- The original resources were deleted on November 30, 2026. The retained
+  summary and captured output preserve the reported figures, but the original
+  client logs and Azure Monitor history are no longer available for a fresh
+  audit.
+- The historical client workflow differs from this PowerShell-only package.
+  Its result does not establish that the current published procedure has been
+  tested from a clean deployment.
+- The historical run explicitly waived a missing Defender agentless
+  assessment. This is not evidence that all current client-readiness gates
+  were satisfied.
+- No CPU, I/O, or latency claims are made here. The monitoring limitations
+  documented below still apply to this package.
+
+## Workflow overview
+
 This package contains a Windows-only HammerDB 6.1.1 TPC-C workflow, plus
 scripts to provision a reference HorizonDB cluster and its private Windows
 benchmark client. The reference profile is PostgreSQL 17, Intel Generation 1,
@@ -11,9 +80,6 @@ The `smoke` profile is 1,000 warehouses, 64 load users, 64 benchmark users,
 warehouses, 64 load users, 512 benchmark users, 15-minute ramp-up and 45-minute
 measurement. Each phase has one additional HammerDB monitor user. These are
 HammerDB workload settings, not a claim of audited TPC-C compliance.
-
-A [recorded full-scale test result](#recorded-full-scale-test-result) is included
-below, with its test conditions and evidence limitations.
 
 ## How the package works
 
@@ -355,62 +421,6 @@ Deleting the resource group does **not** turn off Defender for Servers Plan 2,
 because deployment enabled it at subscription scope. Turn it off only if nothing
 else in the subscription relies on it, for example with
 `az security pricing create --subscription $subscription --name VirtualMachines --tier Free`.
-
-## Recorded full-scale test result
-
-The following is a historical HorizonDB result from **November 29, 2026**,
-transcribed from the retained run summary and captured HammerDB result line.
-It is not a new run or an end-to-end validation of the generalized scripts in
-this package.
-
-### Test conditions
-
-| Setting | Recorded value |
-| --- | --- |
-| Region | Central US |
-| Database engine | PostgreSQL 17.11, Azure HorizonDB build `532bbf654b7` |
-| Database compute and HA | 64 provisioned vCores, two zone-redundant nodes |
-| Client VM size | `Standard_D64ds_v5` |
-| Benchmark tool | HammerDB 6.1.1, native PostgreSQL TPC-C timed driver |
-| Dataset | 95,000 warehouses; all warehouses enabled |
-| Concurrency | 512 workload virtual users plus one monitor |
-| Timing | 15-minute ramp-up, followed by 45 measured minutes |
-| Measured window | November 29, 2026, 19:33:00-20:18:00 UTC |
-| Keying and thinking time | Disabled |
-
-### Outcome
-
-| Measure | Recorded result |
-| --- | --- |
-| New Orders per Minute (NOPM) | **462,650** |
-| PostgreSQL Transactions per Minute (TPM) | **1,064,274** |
-| Successful virtual users | **513 of 513** |
-
-The retained native result line is:
-
-```text
-TEST RESULT : System achieved 462650 NOPM from 1064274 PostgreSQL TPM
-```
-
-NOPM counts new orders per minute; TPM is the PostgreSQL driver's reported
-transaction rate. Neither figure is an audited TPC-C `tpmC` result.
-
-### Evidence and reproducibility limits
-
-- This is one recorded run, not a repeated-run average or a performance
-  guarantee for another deployment.
-- The original resources were deleted on November 30, 2026. The retained
-  summary and captured output preserve the reported figures, but the original
-  client logs and Azure Monitor history are no longer available for a fresh
-  audit.
-- The historical client workflow differs from this PowerShell-only package.
-  Its result does not establish that the current published procedure has been
-  tested from a clean deployment.
-- The historical run explicitly waived a missing Defender agentless
-  assessment. This is not evidence that all current client-readiness gates
-  were satisfied.
-- No CPU, I/O, or latency claims are made here. The monitoring limitations
-  documented above still apply to this package.
 
 ## Private data and local tests
 
