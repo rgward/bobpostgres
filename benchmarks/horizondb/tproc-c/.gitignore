@@ -1,0 +1,8 @@
+*.private.json
+*.private.*.json
+config.local.json
+**/.private-records/
+**/results/
+**/logs/
+**/state/
+**/.offline-config.json

@@ -1,0 +1,107 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "clusterName": {
+      "type": "string"
+    },
+    "ownerTagValue": {
+      "type": "string"
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "centralus"
+    },
+    "highAvailabilityMode": {
+      "type": "string",
+      "defaultValue": "ZoneRedundant",
+      "allowedValues": [
+        "ZoneRedundant",
+        "AnyZone"
+      ]
+    },
+    "publicAccess": {
+      "type": "string",
+      "defaultValue": "Disabled",
+      "allowedValues": [
+        "Enabled",
+        "Disabled"
+      ]
+    },
+    "parameterGroupResourceId": {
+      "type": "string",
+      "defaultValue": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.HorizonDb/locations/', parameters('location'), '/parameterGroups/default_pg17')]",
+      "metadata": {
+        "description": "Default PostgreSQL 17 parameter group in the selected region; verify against the service before deployment."
+      }
+    },
+    "administratorLogin": {
+      "type": "string"
+    },
+    "administratorPassword": {
+      "type": "secureString"
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.HorizonDB/clusters",
+      "apiVersion": "2026-10-01-preview",
+      "name": "[parameters('clusterName')]",
+      "location": "[parameters('location')]",
+      "tags": {
+        "owner": "[parameters('ownerTagValue')]"
+      },
+      "properties": {
+        "creationMode": "Create",
+        "postgreSqlVersion": "17",
+        "backup": {
+          "geoRedundancy": "Disabled",
+          "retentionDays": 7
+        },
+        "network": {
+          "publicAccess": "[parameters('publicAccess')]"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.HorizonDB/clusters/pools",
+      "apiVersion": "2026-10-01-preview",
+      "name": "[concat(parameters('clusterName'), '/defaultpool')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.HorizonDB/clusters', parameters('clusterName'))]"
+      ],
+      "properties": {
+        "computeModel": {
+          "computeGeneration": 1,
+          "computeProcessor": "Intel",
+          "type": "Provisioned",
+          "vCores": 64
+        },
+        "nodeCount": 2,
+        "highAvailability": {
+          "mode": "[parameters('highAvailabilityMode')]"
+        },
+        "parameterGroup": {
+          "parameterGroupResourceId": "[parameters('parameterGroupResourceId')]",
+          "applyMethod": "PendingReboot"
+        },
+        "scheduledMaintenance": {
+          "maintenanceManagementType": "System"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.HorizonDB/clusters/authentications",
+      "apiVersion": "2026-10-01-preview",
+      "name": "[concat(parameters('clusterName'), '/passwordMethod')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.HorizonDB/clusters/pools', parameters('clusterName'), 'defaultpool')]"
+      ],
+      "properties": {
+        "state": "Enabled",
+        "administratorLogin": "[parameters('administratorLogin')]",
+        "administratorLoginPassword": "[parameters('administratorPassword')]"
+      }
+    }
+  ]
+}

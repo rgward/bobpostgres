@@ -1,0 +1,23 @@
+{
+  "owner": "REPLACE-WITH-OWNER-TAG-VALUE",
+  "subscription_id": "REPLACE-WITH-SUBSCRIPTION-GUID",
+  "resource_group": "horizondb-tpcc-rg",
+  "cluster_name": "horizondb-tpcc",
+  "client_vm_name": "hdb-tpcc-client",
+  "network_prefix": "hdb-tpcc",
+  "hostname": "REPLACE-WITH-ENDPOINTS-LIST-FQDN",
+  "private_ip": "REPLACE-WITH-PRIVATE-ENDPOINT-IP",
+  "administrator_login": "REPLACE-WITH-CLUSTER-ADMIN-LOGIN",
+  "client_zone": "REPLACE-WITH-SERVICE-READ-WRITE-ZONE",
+  "location": "REPLACE-WITH-AZURE-REGION",
+  "run_id": "REPLACE-WITH-FRESH-RUN-ID",
+  "ca_bundle": "C:\\hdbperf\\certs\\horizondb-trusted-ca.pem",
+  "hammerdb_home": "C:\\HammerDB-6.1.1",
+  "psql_exe": "C:\\Program Files\\PostgreSQL\\17\\bin\\psql.exe",
+  "database_name": "tpcc_smoke",
+  "warehouse_count": 1000,
+  "load_vu_count": 64,
+  "benchmark_vu_count": 64,
+  "rampup_minutes": 2,
+  "duration_minutes": 10
+}
